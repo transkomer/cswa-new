@@ -1,0 +1,411 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>WhatsApp Blast - OmniCRM</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="icon" href="/cswa-192.png" type="image/png">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Inter', sans-serif; }
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 10px; }
+    </style>
+</head>
+<body class="bg-gray-100 min-h-screen p-4 md:p-8">
+    <div class="max-w-4xl mx-auto space-y-6">
+        
+        <div class="flex justify-between items-center mb-6">
+            <h1 class="text-2xl font-bold text-gray-800 flex items-center gap-3">
+                <div class="bg-indigo-600 text-white w-10 h-10 rounded-lg flex items-center justify-center shadow-md"><i class="fa-solid fa-bullhorn"></i></div>
+                WhatsApp Blast (Kirim Massal)
+            </h1>
+            <a href="/portal" class="bg-white border border-gray-300 hover:bg-gray-50 text-gray-700 px-4 py-2 rounded-lg font-semibold transition-colors shadow-sm"><i class="fa-solid fa-arrow-left"></i> Dashboard</a>
+        </div>
+
+        <div class="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden">
+            <div class="p-6">
+                <form id="blastForm" onsubmit="event.preventDefault(); submitBlast();" class="space-y-6">
+                    
+                    <div>
+                        <label class="block text-sm font-semibold text-gray-700 mb-2">Pilih Sesi (Nomor Pengirim)</label>
+                        <select id="sessionName" required class="w-full md:w-1/2 px-4 py-3 border border-gray-300 rounded-xl bg-gray-50 focus:ring-2 focus:ring-indigo-500 font-medium text-gray-800">
+                            <option value="">-- Memuat Sesi --</option>
+                        </select>
+                    </div>
+
+                    <hr class="border-gray-200">
+
+                    <div>
+                        <label class="block text-sm font-semibold text-gray-700 mb-2">Pilih Skenario Blast</label>
+                        <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                            <label class="cursor-pointer">
+                                <input type="radio" name="scenario" value="1" onchange="toggleScenario()" class="peer sr-only" checked>
+                                <div class="p-4 border-2 rounded-xl peer-checked:border-indigo-600 peer-checked:bg-indigo-50 hover:bg-gray-50 transition-colors h-full">
+                                    <h3 class="font-bold text-indigo-900 mb-1"><i class="fa-solid fa-user-tag text-indigo-500 mr-2"></i>Skenario 1</h3>
+                                    <p class="text-xs text-gray-600">Kirim <b>banyak pesan berbeda</b> ke <b>1 nomor</b>.</p>
+                                </div>
+                            </label>
+                            <label class="cursor-pointer">
+                                <input type="radio" name="scenario" value="2" onchange="toggleScenario()" class="peer sr-only">
+                                <div class="p-4 border-2 rounded-xl peer-checked:border-indigo-600 peer-checked:bg-indigo-50 hover:bg-gray-50 transition-colors h-full">
+                                    <h3 class="font-bold text-indigo-900 mb-1"><i class="fa-solid fa-users text-indigo-500 mr-2"></i>Skenario 2</h3>
+                                    <p class="text-xs text-gray-600">Kirim <b>1 pesan yang sama</b> ke <b>banyak nomor</b>.</p>
+                                </div>
+                            </label>
+                            <!-- TAMBAHAN: SKENARIO 3 (DATABASE CRM) -->
+                            <label class="cursor-pointer">
+                                <input type="radio" name="scenario" value="3" onchange="toggleScenario()" class="peer sr-only">
+                                <div class="p-4 border-2 rounded-xl peer-checked:border-indigo-600 peer-checked:bg-indigo-50 hover:bg-gray-50 transition-colors h-full">
+                                    <h3 class="font-bold text-indigo-900 mb-1"><i class="fa-solid fa-address-book text-indigo-500 mr-2"></i>Skenario 3</h3>
+                                    <p class="text-xs text-gray-600">Pilih target langsung dari <b>Database Kontak CRM</b>.</p>
+                                </div>
+                            </label>
+                        </div>
+                    </div>
+
+                    <!-- AREA SKENARIO 1 -->
+                    <div id="areaScenario1" class="space-y-4 bg-indigo-50/50 p-5 rounded-xl border border-indigo-100">
+                        <div>
+                            <label class="block text-sm font-semibold text-gray-700 mb-1">Nomor WA Tujuan</label>
+                            <input type="text" id="targetNumber" placeholder="Contoh: 628123456789" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500">
+                        </div>
+                        <div class="bg-yellow-50 text-yellow-800 p-3 rounded-lg text-sm border border-yellow-200">
+                            <i class="fa-solid fa-circle-info mr-1"></i> File Excel <b>wajib</b> memiliki kolom header <b>Pesan</b>.
+                        </div>
+                    </div>
+
+                    <!-- AREA SKENARIO 2 -->
+                    <div id="areaScenario2" class="space-y-4 bg-indigo-50/50 p-5 rounded-xl border border-indigo-100 hidden">
+                        <div>
+                            <label class="block text-sm font-semibold text-gray-700 mb-1">Isi Pesan Broadcast</label>
+                            <textarea id="messageText" rows="4" placeholder="Halo {NAMA}, promo menarik untukmu!" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500"></textarea>
+                        </div>
+                        <div class="bg-yellow-50 text-yellow-800 p-3 rounded-lg text-sm border border-yellow-200">
+                            <i class="fa-solid fa-circle-info mr-1"></i> File Excel <b>wajib</b> memiliki kolom <b>Nomor</b>. <br>
+                            *Bisa menggunakan tag <code>{NAMA}</code> jika ada kolom <b>Nama</b>.
+                        </div>
+                    </div>
+
+                    <!-- AREA SKENARIO 3 (DATABASE) -->
+                    <div id="areaScenario3" class="space-y-4 bg-indigo-50/50 p-5 rounded-xl border border-indigo-100 hidden">
+                        <div>
+                            <label class="block text-sm font-semibold text-gray-700 mb-1">Filter Label Pelanggan</label>
+                            <select id="filterLabel" onchange="loadContactsUI()" class="w-full px-4 py-2 border border-gray-300 rounded-lg bg-white focus:ring-2 focus:ring-indigo-500">
+                                <option value="ALL">Semua Pelanggan</option>
+                                <option value="hot_lead">🔥 Hot Lead</option>
+                                <option value="klien">🟢 Klien Aktif</option>
+                                <option value="follow_up">⏳ Follow Up</option>
+                                <option value="none">⚪ Tanpa Label</option>
+                            </select>
+                        </div>
+                        
+                        <div class="border border-gray-300 rounded-lg overflow-hidden flex flex-col h-[200px] bg-white">
+                            <div class="bg-gray-100 p-2 text-xs font-bold flex justify-between border-b border-gray-300">
+                                <span>Pilih Penerima (<span id="countSelected">0</span>)</span>
+                                <button type="button" onclick="toggleSelectAll()" class="text-indigo-600 hover:underline">Pilih Semua</button>
+                            </div>
+                            <div id="contactList" class="overflow-y-auto flex-1 p-2 space-y-1">
+                                <div class="text-center text-xs text-gray-500 py-4">Memuat kontak...</div>
+                            </div>
+                        </div>
+
+                        <div>
+                            <label class="block text-sm font-semibold text-gray-700 mb-1">Isi Pesan Broadcast</label>
+                            <textarea id="messageTextDb" rows="4" placeholder="Halo {NAMA}, promo menarik untukmu!" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500"></textarea>
+                        </div>
+                    </div>
+
+                    <!-- BUNGKUS INPUT EXCEL AGAR BISA DIHILANGKAN SAAT SKENARIO 3 -->
+                    <div id="excelArea" class="border-t border-gray-200 pt-6 mt-6">
+                        <label class="block text-sm font-semibold text-gray-700 mb-2">Upload File Excel (.xlsx)</label>
+                        <input type="file" id="excelFile" accept=".xlsx, .xls" required class="block w-full text-sm text-gray-500 file:mr-4 file:py-2.5 file:px-4 file:rounded-lg file:border-0 file:text-sm file:font-semibold file:bg-indigo-50 file:text-indigo-700 hover:file:bg-indigo-100 transition-colors">
+                    </div>
+                    <div><p><b>Perhatian!</b> : Agar tidak terkena <b>Ban/Blokir</b> dari Server WhatsApp, hendaknya untuk sesi <b>Blast</b> dibatasi <b>100 entry</b> per sesi, dan diberi jarak 10-20 menit untuk sesi berikutnya.<p></div>
+                    <button type="submit" id="btnSubmit" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-3 px-4 rounded-xl shadow-lg transition-transform transform hover:-translate-y-0.5 flex justify-center items-center gap-2 mt-4">
+                        <i class="fa-solid fa-paper-plane"></i> Mulai Blast Pesan!
+                    </button>
+                    
+                    <div id="statusAlert" class="hidden p-4 rounded-lg text-sm font-bold mt-4"></div>
+                </form>
+
+                <!-- ========================================== -->
+                <!-- AREA PROGRESS BAR & LIVE LOG               -->
+                <!-- ========================================== -->
+                <div id="progressArea" class="hidden mt-8 border border-gray-200 rounded-xl bg-white shadow-sm overflow-hidden">
+                    <div class="bg-gray-50 px-5 py-4 border-b border-gray-200 flex justify-between items-center">
+                        <h3 class="font-bold text-gray-800 flex items-center gap-2"><i class="fa-solid fa-bars-progress text-indigo-500"></i> Status Pengiriman</h3>
+                        <span id="progressCounter" class="text-sm font-bold text-indigo-600 bg-indigo-100 px-3 py-1 rounded-full">0 / 0</span>
+                    </div>
+                    
+                    <div class="p-5">
+                        <!-- Progress Bar -->
+                        <div class="w-full bg-gray-200 rounded-full h-4 mb-4 overflow-hidden">
+                            <div id="progressBar" class="bg-indigo-600 h-4 rounded-full transition-all duration-300" style="width: 0%"></div>
+                        </div>
+                        
+                        <!-- Live Log Box -->
+                        <div id="blastLog" class="h-48 overflow-y-auto bg-gray-900 border border-gray-700 rounded-lg p-3 text-xs font-mono space-y-1 text-gray-300 shadow-inner">
+                            <div>Memulai pelacakan log...</div>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+    </div>
+
+    <!-- Panggil Socket.IO -->
+    <script src="/socket.io/socket.io.js"></script>
+    <script>
+        const socket = io();
+        let activeJobId = null;
+        let allContacts = []; // Data kontak untuk Skenario 3
+
+        async function init() {
+            try {
+                const resMe = await fetch('/api/me');
+                const meData = await resMe.json();
+                
+                const select = document.getElementById('sessionName');
+                select.innerHTML = '';
+                
+                if (meData.allowed_session === 'ALL') {
+                    const resSessions = await fetch('/api/sessions');
+                    const sessions = await resSessions.json();
+                    sessions.forEach(s => { select.innerHTML += `<option value="${s.session_name}">${s.session_name} (${s.wa_number})</option>`; });
+                } else {
+                    select.innerHTML = `<option value="${meData.allowed_session}">${meData.allowed_session}</option>`;
+                }
+
+                // Tarik data untuk skenario 3
+                loadContactsList();
+            } catch (e) { alert("Sesi berakhir, silakan login kembali."); }
+        }
+
+        function toggleScenario() {
+            const scenario = document.querySelector('input[name="scenario"]:checked').value;
+            const excelArea = document.getElementById('excelArea');
+            const excelFile = document.getElementById('excelFile');
+
+            document.getElementById('areaScenario1').classList.add('hidden');
+            document.getElementById('areaScenario2').classList.add('hidden');
+            document.getElementById('areaScenario3').classList.add('hidden');
+
+            if (scenario === '1') {
+                document.getElementById('areaScenario1').classList.remove('hidden');
+                excelArea.classList.remove('hidden');
+                excelFile.required = true;
+            } else if (scenario === '2') {
+                document.getElementById('areaScenario2').classList.remove('hidden');
+                excelArea.classList.remove('hidden');
+                excelFile.required = true;
+            } else if (scenario === '3') {
+                document.getElementById('areaScenario3').classList.remove('hidden');
+                excelArea.classList.add('hidden');
+                excelFile.required = false; // Disable required agar form bisa disubmit
+            }
+        }
+
+        // --- Logika Khusus Skenario 3 ---
+        async function loadContactsList() {
+            try {
+                const res = await fetch('/api/contacts-list');
+                const result = await res.json();
+                if(result.success) {
+                    allContacts = result.data;
+                    loadContactsUI();
+                }
+            } catch(e){}
+        }
+
+        function loadContactsUI() {
+            const filter = document.getElementById('filterLabel').value;
+            const listEl = document.getElementById('contactList');
+            listEl.innerHTML = '';
+            let count = 0;
+            
+            allContacts.forEach(c => {
+                if (filter !== 'ALL' && c.label !== filter) return;
+                
+                const cleanNum = c.chat_id.replace(/@c\.us|@lid/g, '');
+                const displayName = c.name ? `${c.name} (${cleanNum})` : cleanNum;
+                
+                listEl.innerHTML += `
+                    <label class="flex items-center gap-2 p-2 hover:bg-indigo-50 rounded cursor-pointer border border-transparent hover:border-indigo-200 transition-colors">
+                        <input type="checkbox" value='${JSON.stringify({chat_id: c.chat_id, name: c.name})}' class="contact-cb w-4 h-4 text-indigo-600 rounded border-gray-300 focus:ring-indigo-500">
+                        <span class="text-xs text-gray-700 font-medium truncate">${displayName}</span>
+                    </label>
+                `;
+                count++;
+            });
+            
+            if (count === 0) listEl.innerHTML = '<div class="text-center text-xs text-gray-500 py-4">Tidak ada data kontak.</div>';
+            updateSelectedCount();
+            
+            document.querySelectorAll('.contact-cb').forEach(cb => {
+                cb.addEventListener('change', updateSelectedCount);
+            });
+        }
+        
+        function toggleSelectAll() {
+            const cbs = document.querySelectorAll('.contact-cb');
+            const allChecked = Array.from(cbs).every(cb => cb.checked);
+            cbs.forEach(cb => cb.checked = !allChecked);
+            updateSelectedCount();
+        }
+
+        function updateSelectedCount() {
+            const selected = document.querySelectorAll('.contact-cb:checked').length;
+            document.getElementById('countSelected').innerText = selected;
+        }
+
+        // --- Logika Submit ---
+        async function submitBlast() {
+            const scenario = document.querySelector('input[name="scenario"]:checked').value;
+            const sessionName = document.getElementById('sessionName').value;
+            
+            const btn = document.getElementById('btnSubmit');
+            const statusAlert = document.getElementById('statusAlert');
+            const progressArea = document.getElementById('progressArea');
+            const blastLog = document.getElementById('blastLog');
+
+            // --- JIKA SKENARIO 3 (DATABASE) ---
+            if (scenario === '3') {
+                const messageTextDb = document.getElementById('messageTextDb').value;
+                const selectedCbs = document.querySelectorAll('.contact-cb:checked');
+                
+                if (selectedCbs.length === 0) return alert('Pilih minimal 1 kontak dari database!');
+                if (!messageTextDb) return alert('Pesan broadcast tidak boleh kosong!');
+
+                const selectedData = Array.from(selectedCbs).map(cb => JSON.parse(cb.value));
+
+                btn.innerHTML = '<i class="fa-solid fa-circle-notch fa-spin"></i> Mempersiapkan Data...';
+                btn.disabled = true;
+                statusAlert.classList.add('hidden');
+                
+                progressArea.classList.remove('hidden');
+                document.getElementById('progressBar').style.width = '0%';
+                document.getElementById('progressBar').className = "bg-indigo-600 h-4 rounded-full transition-all duration-300";
+                document.getElementById('progressCounter').innerText = "0 / " + selectedData.length;
+                blastLog.innerHTML = '<div><span class="text-indigo-400">[*]</span> Menghubungkan ke server...</div>';
+
+                try {
+                    const res = await fetch('/api/blast-database', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ session_name: sessionName, message_text: messageTextDb, contacts: selectedData })
+                    });
+                    const result = await res.json();
+                    
+                    if (result.success) {
+                        activeJobId = result.jobId; 
+                        btn.innerHTML = '<i class="fa-solid fa-paper-plane"></i> Blast Sedang Berjalan...';
+                    } else {
+                        statusAlert.classList.remove('hidden');
+                        statusAlert.classList.add('bg-red-100', 'text-red-700');
+                        statusAlert.innerHTML = `<i class="fa-solid fa-triangle-exclamation mr-1"></i> ${result.error}`;
+                        btn.innerHTML = '<i class="fa-solid fa-paper-plane"></i> Mulai Blast Pesan!';
+                        btn.disabled = false;
+                    }
+                } catch (e) {
+                    btn.innerHTML = '<i class="fa-solid fa-paper-plane"></i> Mulai Blast Pesan!';
+                    btn.disabled = false;
+                }
+                return; // Eksekusi selesai untuk skenario 3
+            }
+
+            // --- JIKA SKENARIO 1 & 2 (EXCEL) ---
+            const targetNumber = document.getElementById('targetNumber').value;
+            const messageText = document.getElementById('messageText').value;
+            const file = document.getElementById('excelFile').files[0];
+
+            if (scenario === '1' && !targetNumber) return alert('Nomor tujuan harus diisi!');
+            if (scenario === '2' && !messageText) return alert('Pesan tidak boleh kosong!');
+
+            btn.innerHTML = '<i class="fa-solid fa-circle-notch fa-spin"></i> Mempersiapkan File...';
+            btn.disabled = true;
+            statusAlert.classList.add('hidden');
+            
+            progressArea.classList.add('hidden');
+            document.getElementById('progressBar').style.width = '0%';
+            document.getElementById('progressBar').className = "bg-indigo-600 h-4 rounded-full transition-all duration-300";
+            document.getElementById('progressCounter').innerText = "0 / 0";
+            blastLog.innerHTML = '<div><span class="text-indigo-400">[*]</span> Menghubungkan ke server...</div>';
+
+            const formData = new FormData();
+            formData.append('scenario', scenario);
+            formData.append('session_name', sessionName);
+            formData.append('target_number', targetNumber);
+            formData.append('message_text', messageText);
+            formData.append('file', file);
+
+            try {
+                const res = await fetch('/api/blast', { method: 'POST', body: formData });
+                const result = await res.json();
+                
+                if (result.success) {
+                    activeJobId = result.jobId; 
+                    progressArea.classList.remove('hidden');
+                    document.getElementById('blastForm').reset();
+                    btn.innerHTML = '<i class="fa-solid fa-paper-plane"></i> Blast Sedang Berjalan...';
+                } else {
+                    statusAlert.classList.remove('hidden');
+                    statusAlert.classList.add('bg-red-100', 'text-red-700');
+                    statusAlert.innerHTML = `<i class="fa-solid fa-triangle-exclamation mr-1"></i> ${result.error}`;
+                    btn.innerHTML = '<i class="fa-solid fa-paper-plane"></i> Mulai Blast Pesan!';
+                    btn.disabled = false;
+                }
+            } catch (e) {
+                btn.innerHTML = '<i class="fa-solid fa-paper-plane"></i> Mulai Blast Pesan!';
+                btn.disabled = false;
+            }
+        }
+
+        // ==========================================
+        // PENANGKAP SOCKET EVENT (PROGRESS REAL-TIME)
+        // ==========================================
+        socket.on('blast_progress', (data) => {
+            if (data.jobId !== activeJobId) return;
+
+            const percentage = Math.round((data.current / data.total) * 100);
+            
+            document.getElementById('progressBar').style.width = `${percentage}%`;
+            document.getElementById('progressCounter').innerText = `${data.current} / ${data.total}`;
+
+            const logBox = document.getElementById('blastLog');
+            const timeStr = new Date().toLocaleTimeString();
+            let logLine = "";
+
+            if (data.status === 'SUCCESS') {
+                logLine = `<div class="text-green-400">[${timeStr}] <i class="fa-solid fa-check"></i> BERHASIL -> ${data.number}</div>`;
+            } else if (data.status === 'RESTING') {
+                logLine = `<div class="text-blue-300 font-bold bg-blue-900/30 px-2 py-1 my-1 rounded border border-blue-500/30">
+                            [${timeStr}] <i class="fa-solid fa-mug-hot"></i> JEDA OTOMATIS: ${data.error}
+                           </div>`;
+            } else {
+                logLine = `<div class="text-red-400">[${timeStr}] <i class="fa-solid fa-xmark"></i> GAGAL -> ${data.number} (${data.error})</div>`;
+            }
+
+            logBox.innerHTML += logLine;
+            logBox.scrollTop = logBox.scrollHeight;
+        });
+
+        // Event saat Blast Selesai untuk reset tombol
+        socket.on('blast_done', (data) => {
+            if (data.jobId !== activeJobId) return;
+            const btn = document.getElementById('btnSubmit');
+            btn.innerHTML = '<i class="fa-solid fa-check-circle"></i> Selesai!';
+            setTimeout(() => {
+                btn.innerHTML = '<i class="fa-solid fa-paper-plane"></i> Mulai Blast Pesan!';
+                btn.disabled = false;
+            }, 3000);
+        });
+
+        init();
+    </script>
+</body>
+</html>

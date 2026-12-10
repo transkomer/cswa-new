@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Portal Dashboard - OmniCRM</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap');
+        body { font-family: 'Plus Jakarta Sans', sans-serif; background-color: #f1f5f9; }
+        
+        /* Efek Hover Mewah untuk Widget */
+        .widget-card { transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1); }
+        .widget-card:hover { 
+            transform: translateY(-5px); 
+            box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04); 
+            border-color: #cbd5e1;
+        }
+    </style>
+</head>
+<body class="text-slate-800 min-h-screen bg-[url('https://www.transparenttextures.com/patterns/cubes.png')]">
+
+    <!-- Top Navigation -->
+    <nav class="bg-white/80 backdrop-blur-md border-b border-slate-200 sticky top-0 z-50">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex justify-between h-16 items-center">
+                <div class="flex items-center gap-3">
+                    <div class="w-10 h-10 bg-red-600 rounded-lg flex items-center justify-center text-white font-bold text-xl shadow-md">
+                        IDV
+                    </div>
+                    <span class="font-bold text-xl tracking-tight text-slate-800">Portal CRM <span class="text-slate-400 font-normal">Workspace</span></span>
+                </div>
+                <div class="flex items-center gap-4">
+                    <div class="text-right hidden sm:block">
+                        <div class="text-sm font-semibold text-slate-800" id="welcomeName">Memuat...</div>
+                        <div class="text-xs text-slate-500" id="userRole">...</div>
+                    </div>
+                    <div class="flex items-center gap-4">
+                    <!-- TOMBOL AI TOGGLE BARU -->
+                    <button id="portalAiToggle" onclick="togglePortalAI()" class="bg-slate-200 text-slate-600 hover:bg-slate-300 px-4 py-2 rounded-lg text-sm font-bold transition-all border border-slate-300 flex items-center gap-2">
+                        <i class="fa-solid fa-robot"></i> <span>AI: OFF</span>
+                    </button>
+                    <!-- ===================== -->
+
+                    <!--div class="text-right hidden sm:block">
+                        <div class="text-sm font-semibold text-slate-800" id="welcomeName">Memuat...</div>
+                        <div class="text-xs text-slate-500" id="userRole">...</div>
+                    </div-->
+                    <a href="/api/logout" class="bg-slate-100 hover:bg-red-50 text-slate-600 hover:text-red-600 px-4 py-2 rounded-lg text-sm font-medium transition-colors border border-slate-200 hover:border-red-200">
+                        <i class="fa-solid fa-arrow-right-from-bracket mr-2"></i>Logout
+                    </a>
+                </div>
+                    </a>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Main Content -->
+    <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
+        <div class="mb-10 text-center sm:text-left">
+            <h1 class="text-3xl font-bold text-slate-900 mb-2">Pusat Kendali Aplikasi</h1>
+            <p class="text-slate-500">Pilih modul layanan yang ingin Anda akses hari ini.</p>
+        </div>
+
+        <!-- Grid Widgets -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+
+            <!-- 1. Chat CS (Command Center) -->
+            <a href="/" class="widget-card bg-white rounded-2xl p-6 border border-slate-100 flex flex-col h-full cursor-pointer group">
+                <div class="w-14 h-14 rounded-xl bg-teal-50 flex items-center justify-center text-teal-600 mb-6 group-hover:scale-110 transition-transform">
+                    <i class="fa-solid fa-headset text-2xl"></i>
+                </div>
+                <h2 class="text-xl font-bold mb-2">CS Command Center</h2>
+                <p class="text-slate-500 text-sm flex-grow">Akses antarmuka obrolan utama untuk merespon pesan WhatsApp secara real-time dengan bantuan AI.</p>
+                <div class="mt-4 flex items-center text-teal-600 font-medium text-sm">
+                    Buka Modul <i class="fa-solid fa-arrow-right ml-2 group-hover:translate-x-1 transition-transform"></i>
+                </div>
+            </a>
+
+            <!-- 2. Blast WA -->
+            <a href="/blast" class="widget-card bg-white rounded-2xl p-6 border border-slate-100 flex flex-col h-full cursor-pointer group">
+                <div class="w-14 h-14 rounded-xl bg-blue-50 flex items-center justify-center text-blue-600 mb-6 group-hover:scale-110 transition-transform">
+                    <i class="fa-solid fa-paper-plane text-2xl"></i>
+                </div>
+                <h2 class="text-xl font-bold mb-2">Kampanye & Blast</h2>
+                <p class="text-slate-500 text-sm flex-grow">Kirim pesan masal ke ratusan database kontak pelanggan sekaligus untuk keperluan promosi & info.</p>
+                <div class="mt-4 flex items-center text-blue-600 font-medium text-sm">
+                    Buka Modul <i class="fa-solid fa-arrow-right ml-2 group-hover:translate-x-1 transition-transform"></i>
+                </div>
+            </a>
+
+            <!-- Widget Sales Orders -->
+            <a href="/sales" class="widget-card bg-white rounded-2xl p-6 border border-slate-100 flex flex-col h-full cursor-pointer group">
+                <div class="w-14 h-14 rounded-xl bg-amber-50 flex items-center justify-center text-amber-600 mb-6 group-hover:scale-110 transition-transform">
+                    <i class="fa-solid fa-file-invoice-dollar text-2xl"></i>
+                </div>
+                <h2 class="text-xl font-bold mb-2">Prospek & Sales</h2>
+                <p class="text-slate-500 text-sm flex-grow">Pantau calon klien yang meminta estimasi harga, kelola dokumen terjemahan, dan update status closing.</p>
+                <div class="mt-4 flex items-center text-amber-600 font-medium text-sm">
+                    Buka Pipeline <i class="fa-solid fa-arrow-right ml-2 group-hover:translate-x-1 transition-transform"></i>
+                </div>
+            </a>
+
+            <!-- 3. Buku Kontak (CRM) -->
+            <a href="/contacts" class="widget-card bg-white rounded-2xl p-6 border border-slate-100 flex flex-col h-full cursor-pointer group">
+                <div class="w-14 h-14 rounded-xl bg-orange-50 flex items-center justify-center text-orange-500 mb-6 group-hover:scale-110 transition-transform">
+                    <i class="fa-solid fa-address-book text-2xl"></i>
+                </div>
+                <h2 class="text-xl font-bold mb-2">Buku Kontak</h2>
+                <p class="text-slate-500 text-sm flex-grow">Kelola database pelanggan Anda, import dari Excel, dan berikan label/tag untuk klasifikasi leads.</p>
+                <div class="mt-4 flex items-center text-orange-500 font-medium text-sm">
+                    Buka Modul <i class="fa-solid fa-arrow-right ml-2 group-hover:translate-x-1 transition-transform"></i>
+                </div>
+            </a>
+
+            <!-- 4. Analytics -->
+            <a href="/analytics" class="widget-card bg-white rounded-2xl p-6 border border-slate-100 flex flex-col h-full cursor-pointer group">
+                <div class="w-14 h-14 rounded-xl bg-purple-50 flex items-center justify-center text-purple-600 mb-6 group-hover:scale-110 transition-transform">
+                    <i class="fa-solid fa-chart-pie text-2xl"></i>
+                </div>
+                <h2 class="text-xl font-bold mb-2">Statistik & Laporan</h2>
+                <p class="text-slate-500 text-sm flex-grow">Pantau performa obrolan, jumlah trafik masuk/keluar, dan rasio balas antara Agen Manusia vs AI.</p>
+                <div class="mt-4 flex items-center text-purple-600 font-medium text-sm">
+                    Buka Modul <i class="fa-solid fa-arrow-right ml-2 group-hover:translate-x-1 transition-transform"></i>
+                </div>
+            </a>
+
+            <!-- 5. System Settings (Khusus Admin) -->
+            <a href="/users" id="widget-settings" class="widget-card bg-white rounded-2xl p-6 border border-slate-100 flex flex-col h-full cursor-pointer group" style="display: none;">
+                <div class="w-14 h-14 rounded-xl bg-slate-100 flex items-center justify-center text-slate-700 mb-6 group-hover:scale-110 transition-transform">
+                    <i class="fa-solid fa-sliders text-2xl"></i>
+                </div>
+                <h2 class="text-xl font-bold mb-2">Pengaturan Sistem</h2>
+                <p class="text-slate-500 text-sm flex-grow">Kelola akun agen, koneksi sesi WhatsApp, prompt sistem AI, dan konfigurasi webhook dasar.</p>
+                <div class="mt-4 flex items-center text-slate-700 font-medium text-sm">
+                    Buka Modul <i class="fa-solid fa-arrow-right ml-2 group-hover:translate-x-1 transition-transform"></i>
+                </div>
+            </a>
+            
+            <!-- 6. Pusat Bantuan & Panduan -->
+            <a href="/docs" class="widget-card bg-white rounded-2xl p-6 border border-slate-100 flex flex-col h-full cursor-pointer group">
+                <div class="w-14 h-14 rounded-xl bg-indigo-50 flex items-center justify-center text-indigo-600 mb-6 group-hover:scale-110 transition-transform">
+                    <i class="fa-solid fa-book-open text-2xl"></i>
+                </div>
+                <h2 class="text-xl font-bold mb-2">Pusat Bantuan</h2>
+                <p class="text-slate-500 text-sm flex-grow">Baca dokumentasi lengkap cara penggunaan fitur, petunjuk integrasi, dan hubungi tim support teknis.</p>
+                <div class="mt-4 flex items-center text-indigo-600 font-medium text-sm">
+                    Buka Panduan <i class="fa-solid fa-arrow-right ml-2 group-hover:translate-x-1 transition-transform"></i>
+                </div>
+            </a>
+
+            <!-- 7. Monitoring Agen (Khusus Admin) -->
+            <a href="/monitoring" id="widget-monitoring" class="widget-card bg-white rounded-2xl p-6 border border-slate-100 flex flex-col h-full cursor-pointer group" style="display: none;">
+                <div class="w-14 h-14 rounded-xl bg-rose-50 flex items-center justify-center text-rose-600 mb-6 group-hover:scale-110 transition-transform">
+                    <i class="fa-solid fa-desktop text-2xl"></i>
+                </div>
+                <h2 class="text-xl font-bold mb-2">Monitoring Agen</h2>
+                <p class="text-slate-500 text-sm flex-grow">Pantau secara live siapa saja staf agen yang sedang online dan aktif mengakses sistem saat ini.</p>
+                <div class="mt-4 flex items-center text-rose-600 font-medium text-sm">
+                    Buka Pemantau <i class="fa-solid fa-arrow-right ml-2 group-hover:translate-x-1 transition-transform"></i>
+                </div>
+            </a>   
+
+        </div>
+    </main>
+
+    <!-- Script Pengambil Data Profil -->
+    <script>
+        // Script Pengambil Data Profil (Versi Anti-Crash)
+        fetch('/api/me')
+            .then(res => res.json())
+            .then(data => {
+                const welcomeEl = document.getElementById('welcomeName');
+                const roleEl = document.getElementById('userRole');
+                const widgetSettings = document.getElementById('widget-settings');
+                const widgetMonitoring = document.getElementById('widget-monitoring');
+
+                if (welcomeEl) welcomeEl.innerText = 'Halo, ' + data.username;
+                
+                if (data.role === 'administrator') {
+                    if (roleEl) {
+                        roleEl.innerText = 'Administrator Sistem';
+                        roleEl.classList.add('text-teal-600');
+                    }
+                    // Gunakan "if" agar tidak crash jika HTML-nya belum ada
+                    if (widgetSettings) widgetSettings.style.display = 'flex';
+                    if (widgetMonitoring) widgetMonitoring.style.display = 'flex';
+                    
+                } else if (data.role === 'supervisor') {
+                    if (roleEl) {
+                        roleEl.innerText = 'Supervisor Divisi';
+                        roleEl.classList.add('text-indigo-600');
+                    }
+                    if (widgetSettings) widgetSettings.style.display = 'flex';
+                    
+                } else {
+                    if (roleEl) roleEl.innerText = 'Agen CS';
+                }
+            })
+            .catch(err => {
+                console.error("Gagal memuat profil:", err);
+                window.location.href = '/login.html';
+            });
+
+       // ==========================================
+        // FUNGSI KONTROL AI DI PORTAL
+        // ==========================================
+        const aiBtn = document.getElementById('portalAiToggle');
+
+        // 1. Ambil status AI saat ini ketika portal dimuat
+        fetch('/api/ai-status')
+            .then(res => res.json())
+            .then(data => updateAiBtnStyle(data.enabled));
+
+        // 2. Fungsi ketika tombol diklik
+        function togglePortalAI() {
+            // Tampilkan animasi loading sementara
+            aiBtn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> <span>Loading...</span>';
+            
+            fetch('/api/ai-toggle', { method: 'POST' })
+                .then(res => res.json())
+                .then(data => {
+                    if (data.error) {
+                        alert(data.error);
+                        // Jika admin mematikan AI (mode 'none'), kembalikan ke status semula
+                        fetch('/api/ai-status').then(r => r.json()).then(d => updateAiBtnStyle(d.enabled));
+                    } else {
+                        updateAiBtnStyle(data.enabled);
+                    }
+                });
+        }
+
+        // 3. Fungsi untuk mengubah warna & teks tombol secara dinamis
+        function updateAiBtnStyle(isEnabled) {
+            if (isEnabled) {
+                aiBtn.innerHTML = '<i class="fa-solid fa-robot"></i> <span>AI: ON</span>';
+                aiBtn.className = 'bg-green-500 text-white hover:bg-green-600 px-4 py-2 rounded-lg text-sm font-bold transition-all shadow-md flex items-center gap-2';
+            } else {
+                aiBtn.innerHTML = '<i class="fa-solid fa-robot"></i> <span>AI: OFF</span>';
+                aiBtn.className = 'bg-slate-200 text-slate-600 hover:bg-slate-300 px-4 py-2 rounded-lg text-sm font-bold transition-all border border-slate-300 flex items-center gap-2';
+            }
+        }
+    </script>
+
+</body>
+</html>

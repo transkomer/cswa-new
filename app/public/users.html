@@ -1,0 +1,516 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Manajemen Sistem - OmniCRM</title>
+    
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="icon" href="/cswa-192.png" type="image/png">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>body { font-family: 'Inter', sans-serif; }</style>
+</head>
+<body class="bg-gray-100 min-h-screen p-4 md:p-8">
+    
+    <div class="max-w-6xl mx-auto space-y-8">
+        
+        <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+            <h1 class="text-2xl font-bold text-gray-800 flex items-center gap-3">
+                <div class="bg-teal-700 text-white w-10 h-10 rounded-lg flex items-center justify-center shadow-md"><i class="fa-solid fa-cogs"></i></div>
+                Manajemen Sistem (Admin)
+            </h1>
+            <a href="/portal" class="bg-white border border-gray-300 hover:bg-gray-50 text-gray-700 px-4 py-2 rounded-lg font-semibold transition-colors shadow-sm"><i class="fa-solid fa-arrow-left"></i> Kembali ke Dashboard</a>
+        </div>
+
+        <!-- PANEL KONFIGURASI AI -->
+        <div id="panel-ai" class="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden">
+            <div class="bg-purple-50 border-b border-purple-200 px-6 py-4">
+                <h2 class="text-lg font-semibold text-purple-900"><i class="fa-solid fa-robot text-purple-500 mr-2"></i>Konfigurasi AI & Knowledge Base</h2>
+            </div>
+            <div class="p-6">
+                <form id="aiConfigForm" onsubmit="event.preventDefault(); saveAIConfig();" class="space-y-6">
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-1">Mode AI Assistant</label>
+                            <select id="aiMode" onchange="toggleAIFields()" class="w-full px-3 py-2 border border-gray-300 rounded-lg bg-white text-sm">
+                                <option value="none">🚫 Dimatikan (No-AI Assistant)</option>
+                                <option value="cloud">☁️ Cloud-Based AI (API)</option>
+                                <option value="private">🔒 Private LLM (Lokal)</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div id="cloudSettings" class="hidden grid grid-cols-1 md:grid-cols-2 gap-4 p-4 bg-gray-50 border border-gray-200 rounded-lg">
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-1">Provider Cloud AI</label>
+                            <select id="aiProvider" class="w-full px-3 py-2 border border-gray-300 rounded-lg bg-white text-sm">
+                                <option value="gemini">Google Gemini</option>
+                                <option value="openai">OpenAI (ChatGPT)</option>
+                                <option value="claude">Anthropic Claude</option>
+                                <option value="airforce">Api.Airforce</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-1">API Key (Credentials)</label>
+                            <input type="password" id="aiApiKey" class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm">
+                        </div>
+                    </div>
+
+                    <div id="privateSettings" class="hidden grid grid-cols-1 md:grid-cols-2 gap-4 p-4 bg-gray-50 border border-gray-200 rounded-lg">
+                        <div class="md:col-span-2">
+                            <label class="block text-sm font-medium text-gray-700 mb-1">URL Server (Khusus Private LLM)</label>
+                            <input type="text" id="aiUrl" class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm">
+                        </div>
+                    </div>
+
+                    <div id="modelSettings" class="hidden space-y-4 p-4 bg-gray-50 border border-gray-200 rounded-lg">
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-1">Nama Model / Engine</label>
+                            <input type="text" id="aiModel" class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm">
+                        </div>
+                        <hr class="border-gray-200">
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-1"><i class="fa-solid fa-terminal text-purple-600 mr-1"></i> System Prompt</label>
+                            <textarea id="aiSystemPrompt" rows="3" class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm"></textarea>
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-1"><i class="fa-solid fa-database text-purple-600 mr-1"></i> Knowledge Base</label>
+                            <textarea id="knowledgeBase" rows="8" class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm"></textarea>
+                        </div>
+                    </div>
+
+                    <div class="pt-2">
+                        <button type="submit" id="btnSaveAI" class="w-full md:w-auto bg-purple-600 hover:bg-purple-700 text-white px-6 py-2.5 rounded-lg font-semibold"><i class="fa-solid fa-save mr-1"></i> Simpan Konfigurasi</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <!-- ========================================== -->
+        <!-- PANEL SESI WA (DENGAN QR BINDING)          -->
+        <!-- ========================================== -->
+        <div class="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden">
+            <div class="bg-blue-50 border-b border-blue-200 px-6 py-4 flex justify-between items-center">
+                <h2 class="text-lg font-semibold text-blue-900"><i class="fa-brands fa-whatsapp text-green-500 mr-2"></i>Manajemen Sesi WA (Divisi)</h2>
+            </div>
+            
+            <div class="p-6 border-b border-gray-100 bg-gray-50">
+                <form onsubmit="event.preventDefault(); generateSessionQR();" class="flex flex-col md:flex-row gap-4 items-end">
+                    <div class="w-full md:w-1/2">
+                        <label class="block text-sm font-medium text-gray-700 mb-1">Nama Sesi Baru (Identifier Tanpa Spasi)</label>
+                        <input type="text" id="newSessionName" placeholder="Contoh: hrd_jakarta" required
+                            class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 text-sm">
+                    </div>
+                    <div class="w-full md:w-auto mt-4 md:mt-0">
+                        <button type="submit" id="btnGenerateQR" class="w-full md:w-auto bg-blue-600 hover:bg-blue-700 text-white px-5 py-2 rounded-lg font-semibold transition-colors shadow-sm text-sm whitespace-nowrap">
+                            <i class="fa-solid fa-qrcode mr-1"></i> Buat Sesi & Scan QR
+                        </button>
+                    </div>
+                </form>
+            </div>
+            
+            <div class="overflow-x-auto">
+                <table class="w-full text-sm text-left text-gray-600 min-w-[500px]">
+                    <thead class="text-xs text-gray-500 uppercase bg-white border-b border-gray-200">
+                        <tr><th class="px-6 py-3 text-center">ID</th><th class="px-6 py-3">Nama Sesi (Divisi)</th><th class="px-6 py-3">Nomor WA</th><th class="px-6 py-3 text-center">Aksi</th></tr>
+                    </thead>
+                    <tbody id="session-table">
+                        <tr><td colspan="4" class="px-6 py-4 text-center text-gray-400">Memuat Sesi...</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- ========================================== -->
+        <!-- PANEL META (INSTAGRAM & FACEBOOK)          -->
+        <!-- ========================================== -->
+        <div class="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden">
+            <div class="bg-gradient-to-r from-blue-50 to-pink-50 border-b border-pink-200 px-6 py-4 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-2">
+                <h2 class="text-lg font-semibold text-gray-800 flex items-center">
+                    <span class="flex items-center gap-1.5 mr-2">
+                        <i class="fa-brands fa-facebook text-blue-600 text-xl"></i>
+                        <i class="fa-brands fa-instagram text-pink-600 text-xl"></i>
+                    </span>
+                    Koneksi Saluran Meta (Instagram DM & Facebook Chat)
+                </h2>
+                <span class="text-xs bg-white text-gray-600 px-3 py-1 rounded-full border border-gray-200 shadow-xs font-medium">Omnichannel Mode</span>
+            </div>
+            
+            <!-- Panduan Webhook Meta -->
+            <div class="p-6 bg-slate-50 border-b border-gray-200">
+                <div class="bg-blue-50/70 border border-blue-200 rounded-xl p-4 text-xs text-slate-700 space-y-2">
+                    <div class="font-bold text-blue-900 flex items-center gap-1.5">
+                        <i class="fa-solid fa-circle-info text-blue-600"></i> Panduan Konfigurasi di Meta for Developers Dashboard:
+                    </div>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-3 mt-2">
+                        <div>
+                            <span class="text-slate-500 block">Callback URL (Webhook URL):</span>
+                            <code class="bg-white px-2 py-1 rounded border border-blue-200 text-blue-800 font-mono block mt-0.5 select-all font-bold" id="webhookDisplay">https://domain-anda.com/webhook/meta</code>
+                        </div>
+                        <div>
+                            <span class="text-slate-500 block">Verify Token:</span>
+                            <code class="bg-white px-2 py-1 rounded border border-blue-200 text-pink-700 font-mono block mt-0.5 select-all font-bold">cswa_meta_verify_token_secure_2026</code>
+                        </div>
+                    </div>
+                    <div class="text-[11px] text-slate-500 pt-1">
+                        *Pastikan Anda mencentang subscription fields: <b>messages</b>, <b>messaging_postbacks</b>, <b>message_deliveries</b>, dan <b>message_reads</b>.
+                    </div>
+                </div>
+
+                <!-- Form Tambah Koneksi Meta -->
+                <form onsubmit="event.preventDefault(); saveMetaChannel();" class="mt-6 space-y-4">
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                        <div>
+                            <label class="block text-xs font-semibold text-gray-700 mb-1">Nama Halaman / Label Divisi *</label>
+                            <input type="text" id="metaPageName" placeholder="Contoh: Transkom Utama" required class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm bg-white focus:ring-2 focus:ring-pink-500 outline-none">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-gray-700 mb-1">Facebook Page ID *</label>
+                            <input type="text" id="metaPageId" placeholder="Contoh: 10492817293..." required class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm bg-white focus:ring-2 focus:ring-pink-500 outline-none font-mono">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-gray-700 mb-1">Instagram Business Account ID (Opsional)</label>
+                            <input type="text" id="metaIgUserId" placeholder="Contoh: 178414002..." class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm bg-white focus:ring-2 focus:ring-pink-500 outline-none font-mono">
+                        </div>
+                    </div>
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                        <div class="md:col-span-2">
+                            <label class="block text-xs font-semibold text-gray-700 mb-1">Page Access Token (Permanent / Never Expire Token) *</label>
+                            <input type="password" id="metaPageAccessToken" placeholder="EAA..." required class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm bg-white focus:ring-2 focus:ring-pink-500 outline-none font-mono">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-gray-700 mb-1">Custom Verify Token *</label>
+                            <input type="text" id="metaVerifyToken" value="cswa_meta_verify_token_secure_2026" required class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm bg-white focus:ring-2 focus:ring-pink-500 outline-none font-mono">
+                        </div>
+                    </div>
+                    <div class="flex justify-end pt-2">
+                        <button type="submit" id="btnSaveMeta" class="bg-gradient-to-r from-blue-600 to-pink-600 hover:from-blue-700 hover:to-pink-700 text-white px-6 py-2.5 rounded-lg font-semibold text-sm shadow-sm transition-transform transform hover:-translate-y-0.5 flex items-center gap-2">
+                            <i class="fa-solid fa-floppy-disk"></i> Simpan Koneksi Saluran Meta
+                        </button>
+                    </div>
+                </form>
+            </div>
+
+            <!-- Tabel Daftar Koneksi Meta -->
+            <div class="overflow-x-auto">
+                <table class="w-full text-sm text-left text-gray-600 min-w-[650px]">
+                    <thead class="text-xs text-gray-500 uppercase bg-white border-b border-gray-200">
+                        <tr>
+                            <th class="px-6 py-3 text-center">ID</th>
+                            <th class="px-6 py-3">Nama Halaman</th>
+                            <th class="px-6 py-3">Page ID</th>
+                            <th class="px-6 py-3">Instagram ID</th>
+                            <th class="px-6 py-3 text-center">Status</th>
+                            <th class="px-6 py-3 text-center">Aksi</th>
+                        </tr>
+                    </thead>
+                    <tbody id="meta-table">
+                        <tr><td colspan="6" class="px-6 py-4 text-center text-gray-400">Memuat Saluran Meta...</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- ========================================== -->
+        <!-- PANEL AGEN CS                              -->
+        <!-- ========================================== -->
+        <div id="panel-agen" class="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden">
+            <div class="bg-teal-50 border-b border-teal-200 px-6 py-4 flex justify-between items-center">
+                <h2 class="text-lg font-semibold text-teal-900"><i class="fa-solid fa-users text-teal-600 mr-2"></i>Manajemen Akses Agen</h2>
+            </div>
+            <div class="p-6 border-b border-gray-100 bg-gray-50">
+                <form onsubmit="event.preventDefault(); addUser();" class="flex flex-col md:flex-row gap-4 items-end">
+                    <div class="w-full md:w-1/4"><label class="block text-sm font-medium text-gray-700 mb-1">Username</label><input type="text" id="newUsername" required class="w-full px-3 py-2 border rounded-lg"></div>
+                    <div class="w-full md:w-1/4"><label class="block text-sm font-medium text-gray-700 mb-1">Password</label><input type="password" id="newPassword" required class="w-full px-3 py-2 border rounded-lg"></div>
+                    <div class="w-full md:w-1/4"><label class="block text-sm font-medium text-gray-700 mb-1">Role</label><select id="newRole" class="w-full px-3 py-2 border rounded-lg"><option value="user">Agen</option><option value="supervisor">Supervisor</option><option value="administrator">Admin</option></select></div>
+                    <div class="w-full md:w-1/4"><label class="block text-sm font-medium text-gray-700 mb-1">Hak Sesi</label><select id="newSessionSelect" class="w-full px-3 py-2 border rounded-lg"><option value="ALL">ALL</option></select></div>
+                    <button type="submit" class="bg-teal-600 text-white px-5 py-2 rounded-lg font-semibold">Simpan</button>
+                </form>
+            </div>
+            <table class="w-full text-sm text-left text-gray-600 min-w-[700px]">
+                <thead class="bg-white border-b border-gray-200"><tr><th class="px-6 py-3">Username</th><th class="px-6 py-3">Role</th><th class="px-6 py-3">Hak Sesi</th><th class="px-6 py-3">Aksi</th></tr></thead>
+                <tbody id="user-table"></tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- MODAL QR CODE BINDING -->
+    <div id="qrModal" class="fixed inset-0 bg-gray-900 bg-opacity-75 hidden items-center justify-center z-50">
+        <div class="bg-white p-8 rounded-2xl shadow-2xl text-center max-w-sm w-full mx-4">
+            <h3 class="text-xl font-bold text-gray-800 mb-1">Scan QR Code WA</h3>
+            <p class="text-sm text-gray-500 mb-6">Binding sesi: <span id="qrSessionName" class="font-bold text-blue-600"></span></p>
+            
+            <div id="qrContainer" class="w-64 h-64 mx-auto flex items-center justify-center bg-gray-50 border-2 border-dashed border-gray-300 rounded-xl overflow-hidden relative">
+                <div id="qrSpinner" class="flex flex-col items-center text-gray-400">
+                    <i class="fa-solid fa-circle-notch fa-spin text-4xl mb-3 text-blue-500"></i>
+                    <span class="text-xs font-semibold">Menghidupkan WA Engine...<br>(Tunggu maks 15 detik)</span>
+                </div>
+                <img id="qrImage" src="" class="hidden w-full h-full object-contain p-2">
+            </div>
+            
+            <p id="qrStatusText" class="text-sm text-orange-500 font-semibold mt-6 mb-2">Menyiapkan QR...</p>
+            <button onclick="closeQrModal()" class="w-full bg-red-50 text-red-600 hover:bg-red-100 py-2.5 rounded-lg font-bold transition-colors">Batalkan</button>
+        </div>
+    </div>
+
+    <script>
+
+        // ==========================================
+        // FILTER TAMPILAN BERDASARKAN ROLE
+        // ==========================================
+        fetch('/api/me')
+            .then(res => res.json())
+            .then(data => {
+                // Jika yang login adalah Supervisor, sembunyikan panel Agen & AI
+                if (data.role === 'supervisor') {
+                    const panelAgen = document.getElementById('panel-agen');
+                    const panelAi = document.getElementById('panel-ai');
+                    
+                    if (panelAgen) panelAgen.style.display = 'none';
+                    if (panelAi) panelAi.style.display = 'none';
+                }
+            })
+            .catch(err => {
+                console.error("Gagal memeriksa role:", err);
+            });
+
+        // LOGIKA KONFIGURASI AI
+        function toggleAIFields() {
+            const mode = document.getElementById('aiMode').value;
+            document.getElementById('cloudSettings').style.display = mode === 'cloud' ? 'grid' : 'none';
+            document.getElementById('privateSettings').style.display = mode === 'private' ? 'grid' : 'none';
+            document.getElementById('modelSettings').style.display = mode !== 'none' ? 'block' : 'none';
+        }
+        async function loadAIConfig() {
+            const res = await fetch('/api/settings'); const config = await res.json();
+            if (config.ai_mode) {
+                document.getElementById('aiMode').value = config.ai_mode; document.getElementById('aiProvider').value = config.ai_provider || 'gemini';
+                document.getElementById('aiApiKey').value = config.ai_api_key || ''; document.getElementById('aiUrl').value = config.ai_url || 'http://localhost:11434';
+                document.getElementById('aiModel').value = config.ai_model || ''; document.getElementById('aiSystemPrompt').value = config.ai_system_prompt || '';
+                document.getElementById('knowledgeBase').value = config.knowledge_base || ''; toggleAIFields();
+            }
+        }
+        async function saveAIConfig() {
+            const payload = { ai_mode: document.getElementById('aiMode').value, ai_provider: document.getElementById('aiProvider').value, ai_api_key: document.getElementById('aiApiKey').value, ai_url: document.getElementById('aiUrl').value, ai_model: document.getElementById('aiModel').value, ai_system_prompt: document.getElementById('aiSystemPrompt').value, knowledge_base: document.getElementById('knowledgeBase').value };
+            await fetch('/api/settings', { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(payload) });
+            alert('Pengaturan AI Berhasil Disimpan!');
+        }
+
+        // ==========================================
+        // MANAJEMEN SESI & QR POLLING
+        // ==========================================
+        let qrPollingInterval = null;
+        let activeSessionPolled = null;
+
+        async function loadSessions() {
+            const res = await fetch('/api/sessions'); const data = await res.json();
+            const tbody = document.getElementById('session-table'); const selectDropdown = document.getElementById('newSessionSelect');
+            tbody.innerHTML = ''; selectDropdown.innerHTML = '<option value="ALL">Semua Sesi (ALL)</option>';
+            data.forEach(s => {
+                tbody.innerHTML += `<tr class="border-b bg-white"><td class="px-6 py-3 text-center">${s.id}</td><td class="px-6 py-3 font-bold">${s.session_name}</td><td class="px-6 py-3 text-green-700 font-bold">${s.wa_number}</td><td class="px-6 py-3 text-center"><button class="bg-red-500 text-white px-2 py-1 rounded" onclick="hapusSession(${s.id}, '${s.session_name}')">Hapus & Logout</button></td></tr>`;
+                selectDropdown.innerHTML += `<option value="${s.session_name}">${s.session_name}</option>`;
+            });
+        }
+
+        async function generateSessionQR() {
+            const sn = document.getElementById('newSessionName').value.trim();
+            if (!sn) return;
+            
+            // Siapkan UI Modal
+            activeSessionPolled = sn;
+            document.getElementById('qrSessionName').innerText = sn;
+            document.getElementById('qrImage').classList.add('hidden');
+            document.getElementById('qrSpinner').classList.remove('hidden');
+            document.getElementById('qrStatusText').innerText = "Menghidupkan WA Engine...";
+            document.getElementById('qrStatusText').className = "text-sm font-semibold mt-6 mb-2 text-blue-500";
+            document.getElementById('qrModal').classList.remove('hidden');
+            document.getElementById('qrModal').classList.add('flex');
+
+            try {
+                // Tembak API generate QR
+                const res = await fetch('/api/sessions/generate-qr', {
+                    method: 'POST', headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ session_name: sn })
+                });
+                const result = await res.json();
+                
+                if (result.success) {
+                    if (result.already_connected) {
+                        alert(`Sesi ${sn} sudah terhubung ke nomor ${result.wa_number} di mesin! Berhasil ditambahkan.`);
+                        closeQrModal();
+                        document.getElementById('newSessionName').value = '';
+                        loadData();
+                        return;
+                    }
+                    
+                    // Tampilkan Gambar QR
+                    document.getElementById('qrSpinner').classList.add('hidden');
+                    const img = document.getElementById('qrImage');
+                    img.src = result.qrData;
+                    img.classList.remove('hidden');
+                    
+                    document.getElementById('qrStatusText').innerText = "Silakan Scan QR Code menggunakan HP Anda.";
+                    document.getElementById('qrStatusText').className = "text-sm font-semibold mt-6 mb-2 text-orange-500 animate-pulse";
+                    
+                    // Mulai polling
+                    qrPollingInterval = setInterval(() => checkAuthStatus(sn), 3000);
+                } else {
+                    alert("Gagal memuat QR: " + result.error);
+                    closeQrModal();
+                }
+            } catch (err) {
+                alert("Kesalahan jaringan.");
+                closeQrModal();
+            }
+        }
+
+        async function checkAuthStatus(sn) {
+            try {
+                const res = await fetch('/api/sessions/check-status', {
+                    method: 'POST', headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ session_name: sn })
+                });
+                const result = await res.json();
+                
+                if (result.success && result.status === 'WORKING') {
+                    document.getElementById('qrStatusText').innerText = "Berhasil Terhubung!";
+                    document.getElementById('qrStatusText').className = "text-sm font-semibold mt-6 mb-2 text-green-600";
+                    setTimeout(() => {
+                        alert(`WhatsApp Berhasil Terhubung ke nomor ${result.wa_number}!`);
+                        closeQrModal();
+                        document.getElementById('newSessionName').value = '';
+                        loadData();
+                    }, 500);
+                }
+            } catch (e) {}
+        }
+
+        function closeQrModal() {
+            if(qrPollingInterval) clearInterval(qrPollingInterval);
+            document.getElementById('qrModal').classList.add('hidden');
+            document.getElementById('qrModal').classList.remove('flex');
+            activeSessionPolled = null;
+        }
+
+        async function hapusSession(id, sessionName) {
+            if (!confirm(`Hapus dan Logout mesin WA "${sessionName}"?`)) return;
+            await fetch(`/api/sessions/${id}`, { method: 'DELETE' }); loadSessions();
+        }
+
+        // --- MANAJEMEN SALURAN META (IG DM & FB CHAT) ---
+        async function loadMetaChannels() {
+            try {
+                const displayEl = document.getElementById('webhookDisplay');
+                if (displayEl) {
+                    displayEl.innerText = `${window.location.origin}/webhook/meta`;
+                }
+
+                const res = await fetch('/api/meta-channels');
+                const result = await res.json();
+                const tbody = document.getElementById('meta-table');
+                if (!tbody) return;
+                tbody.innerHTML = '';
+
+                if (!result.success || !result.data || result.data.length === 0) {
+                    tbody.innerHTML = '<tr><td colspan="6" class="px-6 py-6 text-center text-gray-400">Belum ada akun Meta (Instagram/Facebook) yang terhubung.</td></tr>';
+                    return;
+                }
+
+                result.data.forEach(item => {
+                    const igLabel = item.ig_user_id 
+                        ? `<span class="text-pink-600 font-mono text-xs"><i class="fa-brands fa-instagram mr-1"></i>${item.ig_user_id}</span>` 
+                        : `<span class="text-gray-400 italic text-xs">Belum ditautkan</span>`;
+
+                    tbody.innerHTML += `
+                        <tr class="border-b bg-white hover:bg-gray-50 transition-colors">
+                            <td class="px-6 py-3 text-center font-mono text-xs text-gray-400">${item.id}</td>
+                            <td class="px-6 py-3 font-bold text-gray-800">
+                                <i class="fa-brands fa-facebook text-blue-600 mr-1.5"></i> ${item.page_name || 'Halaman Facebook'}
+                            </td>
+                            <td class="px-6 py-3 font-mono text-xs text-gray-600">${item.page_id}</td>
+                            <td class="px-6 py-3">${igLabel}</td>
+                            <td class="px-6 py-3 text-center">
+                                <span class="bg-green-100 text-green-700 px-2.5 py-1 rounded-full text-xs font-bold border border-green-200">
+                                    <i class="fa-solid fa-circle-check text-[10px] mr-1"></i> Aktif
+                                </span>
+                            </td>
+                            <td class="px-6 py-3 text-center">
+                                <button class="bg-red-50 hover:bg-red-100 text-red-600 border border-red-200 text-xs px-3 py-1 rounded-lg font-semibold transition-colors" onclick="hapusMetaChannel(${item.id}, '${item.page_name}')">
+                                    <i class="fa-solid fa-trash mr-1"></i> Hapus
+                                </button>
+                            </td>
+                        </tr>
+                    `;
+                });
+            } catch (e) {
+                console.error("Gagal memuat saluran Meta:", e);
+            }
+        }
+
+        async function saveMetaChannel() {
+            const page_id = document.getElementById('metaPageId').value.trim();
+            const page_name = document.getElementById('metaPageName').value.trim();
+            const page_access_token = document.getElementById('metaPageAccessToken').value.trim();
+            const ig_user_id = document.getElementById('metaIgUserId').value.trim();
+            const verify_token = document.getElementById('metaVerifyToken').value.trim();
+
+            if (!page_id || !page_access_token || !verify_token) {
+                alert("Harap lengkapi Page ID, Page Access Token, dan Verify Token!");
+                return;
+            }
+
+            try {
+                const res = await fetch('/api/meta-channels', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ page_id, page_name, page_access_token, ig_user_id, verify_token })
+                });
+                const result = await res.json();
+                if (result.success) {
+                    alert("Koneksi Meta (Instagram & Facebook) berhasil disimpan!");
+                    document.getElementById('metaPageId').value = '';
+                    document.getElementById('metaPageName').value = '';
+                    document.getElementById('metaPageAccessToken').value = '';
+                    document.getElementById('metaIgUserId').value = '';
+                    loadMetaChannels();
+                } else {
+                    alert("Gagal menyimpan: " + (result.error || 'Terjadi kesalahan'));
+                }
+            } catch (e) {
+                alert("Kesalahan jaringan saat menyimpan koneksi Meta.");
+            }
+        }
+
+        async function hapusMetaChannel(id, pageName) {
+            if (!confirm(`Apakah Anda yakin ingin menghapus koneksi "${pageName}"?`)) return;
+            try {
+                const res = await fetch(`/api/meta-channels/${id}`, { method: 'DELETE' });
+                const result = await res.json();
+                if (result.success) {
+                    loadMetaChannels();
+                } else {
+                    alert("Gagal menghapus saluran Meta.");
+                }
+            } catch (e) {
+                alert("Kesalahan jaringan.");
+            }
+        }
+
+        // --- MANAJEMEN USER ---
+        async function loadUsers() {
+            const res = await fetch('/api/users'); const data = await res.json();
+            const tbody = document.getElementById('user-table'); tbody.innerHTML = '';
+            data.forEach(u => { tbody.innerHTML += `<tr class="border-b bg-white"><td class="px-6 py-3 font-bold">${u.username}</td><td class="px-6 py-3">${u.role}</td><td class="px-6 py-3">${u.allowed_session}</td><td class="px-6 py-3"><button class="bg-red-500 text-white px-2 py-1 rounded" onclick="hapusUser(${u.id})">Hapus</button></td></tr>`; });
+        }
+        async function addUser() {
+            await fetch('/api/users', { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({ username: document.getElementById('newUsername').value, password: document.getElementById('newPassword').value, role: document.getElementById('newRole').value, allowed_session: document.getElementById('newSessionSelect').value }) });
+            loadUsers();
+        }
+        async function hapusUser(id) { await fetch(`/api/users/${id}`, { method: 'DELETE' }); loadUsers(); }
+
+        function loadData() { loadAIConfig(); loadSessions(); loadMetaChannels(); loadUsers(); }
+        loadData();
+    </script>
+</body>
+</html>

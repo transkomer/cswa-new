@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="id" class="scroll-smooth">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Pusat Bantuan - OmniCRM</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap');
+        body { font-family: 'Plus Jakarta Sans', sans-serif; background-color: #f8fafc; }
+        .prose h3 { margin-top: 2rem; margin-bottom: 1rem; font-weight: 700; color: #0f172a; font-size: 1.25rem; border-bottom: 1px solid #e2e8f0; padding-bottom: 0.5rem; }
+        .prose p, .prose ul { margin-bottom: 1rem; color: #475569; line-height: 1.6; }
+        .prose ul { list-style-type: disc; padding-left: 1.5rem; }
+        .prose strong { color: #334155; }
+    </style>
+</head>
+<body class="text-slate-800 min-h-screen">
+
+    <!-- Top Navigation -->
+    <nav class="bg-white/80 backdrop-blur-md border-b border-slate-200 sticky top-0 z-50">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex justify-between h-16 items-center">
+                <div class="flex items-center gap-3">
+                    <div class="w-10 h-10 bg-indigo-600 rounded-lg flex items-center justify-center text-white font-bold text-xl shadow-md">
+                        <i class="fa-solid fa-book-open"></i>
+                    </div>
+                    <span class="font-bold text-xl tracking-tight text-slate-800">Pusat Bantuan</span>
+                </div>
+                <a href="/portal" class="bg-slate-100 hover:bg-slate-200 text-slate-600 px-4 py-2 rounded-lg text-sm font-medium transition-colors border border-slate-200">
+                    <i class="fa-solid fa-arrow-left mr-2"></i>Kembali ke Portal
+                </a>
+            </div>
+        </div>
+    </nav>
+
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 flex flex-col md:flex-row gap-8">
+        
+        <!-- Sidebar Navigasi -->
+        <aside class="w-full md:w-64 shrink-0">
+            <div class="sticky top-24 bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
+                <h4 class="font-bold text-slate-900 mb-4 uppercase text-xs tracking-wider">Daftar Isi</h4>
+                <ul class="space-y-3 text-sm font-medium text-slate-600">
+                    <li><a href="#intro" class="hover:text-indigo-600 transition-colors">1. Pendahuluan</a></li>
+                    <li><a href="#chat" class="hover:text-indigo-600 transition-colors">2. Command Center (Chat)</a></li>
+                    <li><a href="#blast" class="hover:text-indigo-600 transition-colors">3. Kampanye & Blast</a></li>
+                    <li><a href="#crm" class="hover:text-indigo-600 transition-colors">4. Buku Kontak (CRM)</a></li>
+                    <li><a href="#settings" class="hover:text-indigo-600 transition-colors">5. Pengaturan & Sesi WA</a></li>
+                    <li><a href="#support" class="hover:text-indigo-600 transition-colors text-indigo-500">Hubungi Bantuan</a></li>
+                </ul>
+            </div>
+        </aside>
+
+        <!-- Konten Dokumentasi -->
+        <main class="flex-1 bg-white rounded-2xl border border-slate-200 p-8 shadow-sm prose max-w-none">
+            
+            <section id="intro">
+                <h2 class="text-3xl font-bold text-slate-900 mb-2">Panduan Penggunaan Agen</h2>
+                <p class="text-lg text-slate-500 mb-6">Selamat datang di dokumentasi resmi TransCRM Workspace. Panduan ini dibuat untuk membantu Agen dan Administrator memaksimalkan penggunaan aplikasi.</p>
+                <div class="bg-blue-50 border-l-4 border-blue-500 p-4 rounded-r-lg mb-8">
+                    <p class="m-0 text-blue-700 text-sm"><strong>Penting:</strong> Pastikan status AI dimatikan (OFF) melalui portal jika Anda ingin mengambil alih percakapan pelanggan secara penuh secara manual.</p>
+                </div>
+            </section>
+
+            <section id="chat">
+                <h3>CS Command Center (Modul Chat)</h3>
+                <p>Modul ini adalah ruang kerja utama Anda untuk membalas pesan pelanggan secara <em>real-time</em>.</p>
+                <ul>
+                    <li><strong>Membalas Pesan:</strong> Klik obrolan di sidebar sebelah kiri, ketik balasan di kotak teks bawah, lalu tekan tombol panah (kirim).</li>
+                    <li><strong>Kirim Media:</strong> Klik ikon penjepit kertas (📎) di sebelah kotak ketik untuk mengirim gambar, video, atau dokumen PDF.</li>
+                    <li><strong>Tombol Resolve (Selesai):</strong> Jika keluhan pelanggan sudah selesai, klik tombol centang biru di sudut kanan atas agar ruang obrolan Anda tidak menumpuk.</li>
+                    <li><strong>Hapus & Blokir:</strong> Gunakan ikon tempat sampah untuk menghapus riwayat obrolan secara permanen, dan ikon dilarang (🚫) untuk memblokir nomor spam agar tidak bisa mengirim pesan lagi.</li>
+                </ul>
+            </section>
+
+            <section id="blast">
+                <h3>Kampanye & Blast Pesan</h3>
+                <p>Fitur ini digunakan untuk mengirim pesan penawaran atau informasi secara masal. Sistem sudah dilengkapi <em>smart-delay</em> (jeda acak) untuk mencegah pemblokiran dari WhatsApp.</p>
+                <ul>
+                    <li>Gunakan <strong>Format Excel (.xlsx)</strong> untuk mengirim blast. Kolom wajib yang harus ada adalah <code>Nomor</code> dan <code>Pesan</code>.</li>
+                    <li>Pastikan Anda memilih <strong>Sesi WA (Divisi)</strong> yang benar sebelum menekan tombol Start.</li>
+                    <li>Anda bisa menggunakan variabel <code>{NAMA}</code> di dalam template teks jika Anda memilih skenario blast database, sistem akan otomatis menggantinya dengan nama pelanggan.</li>
+                </ul>
+            </section>
+
+            <section id="crm">
+                <h3>Buku Kontak (Mini CRM)</h3>
+                <p>Kelola data pelanggan (*leads*) yang masuk agar mudah dikenali di kemudian hari.</p>
+                <ul>
+                    <li>Saat mengobrol di Command Center, Anda bisa mengisi <strong>Label</strong> (misal: VIP, Menunggu Transfer) dan <strong>Catatan Internal</strong> di form atas chat.</li>
+                    <li>Import ribuan kontak sekaligus dari Excel melalui menu Buku Kontak untuk menyimpan nomor pelanggan lama.</li>
+                </ul>
+            </section>
+
+            <section id="settings">
+                <h3>Pengaturan & Manajemen Sesi (Khusus Admin)</h3>
+                <p>Halaman ini hanya dapat diakses oleh akun dengan *role* Administrator.</p>
+                <ul>
+                    <li><strong>Tambah Agen:</strong> Buat <em>username</em> dan kata sandi untuk karyawan baru. Anda dapat membatasi agen tersebut hanya bisa mengakses Sesi WA tertentu (misal: hanya divisi HRD).</li>
+                    <li><strong>Manajemen Sesi WA:</strong> Ketik nama sesi baru tanpa spasi (contoh: <code>cs_pusat</code>), lalu klik <strong>Generate QR</strong>. Pindai menggunakan WhatsApp di HP (Tautkan Perangkat) dalam waktu kurang dari 15 detik.</li>
+                    <li><strong>Integrasi Meta Omnichannel (IG DM & Facebook):</strong> Masukkan <em>Page ID</em>, <em>Page Access Token</em>, dan <em>Instagram ID</em> di panel Manajemen Meta. Daftarkan URL Webhook <code>https://domain-anda.com/webhook/meta</code> di Meta for Developers dengan Verify Token <code>cswa_meta_verify_token_secure_2026</code>.</li>
+                    <li><strong>Prompt AI:</strong> Anda dapat mengajari AI cara menjawab dan memasukkan profil perusahaan Anda di bagian Pengaturan AI agar robot menjawab layaknya CS profesional.</li>
+                </ul>
+            </section>
+
+            <!-- Box Support -->
+            <section id="support" class="mt-16">
+                <div class="bg-gradient-to-br from-slate-800 to-slate-900 rounded-2xl p-8 text-center text-white shadow-lg relative overflow-hidden">
+                    <div class="absolute -top-10 -right-10 text-slate-700 opacity-20">
+                        <i class="fa-solid fa-headset" style="font-size: 150px;"></i>
+                    </div>
+                    <div class="relative z-10">
+                        <div class="w-16 h-16 bg-white/10 rounded-full flex items-center justify-center text-2xl mx-auto mb-4 backdrop-blur-sm border border-white/20">
+                            <i class="fa-regular fa-life-ring"></i>
+                        </div>
+                        <h3 class="text-2xl font-bold border-none !text-white !p-0 !mt-0 !mb-2">Butuh Bantuan Teknis?</h3>
+                        <p class="text-slate-300 mb-6 max-w-lg mx-auto">Jika Anda mengalami kendala *error*, sistem lambat, atau butuh bantuan penambahan fitur, tim IT Support kami siap membantu Anda.</p>
+                        
+                        <div class="flex flex-col sm:flex-row justify-center gap-4">
+                            <a href="https://wa.me/6285815086538?text=Halo%20Tim%20Support%20Transkomunika,%20saya%20butuh%20bantuan%20terkait%20sistem." target="_blank" class="bg-[#25D366] hover:bg-[#1ebd5a] text-white px-6 py-3 rounded-lg font-bold transition-transform hover:scale-105 flex items-center justify-center shadow-lg">
+                                <i class="fa-brands fa-whatsapp text-xl mr-2"></i> Chat WA Support
+                            </a>
+                            <a href="mailto:dendy@transkomunika.com" class="bg-white/10 hover:bg-white/20 backdrop-blur-md text-white px-6 py-3 rounded-lg font-bold transition-colors flex items-center justify-center border border-white/20">
+                                <i class="fa-regular fa-envelope text-lg mr-2"></i> Kirim Email
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+        </main>
+    </div>
+
+</body>
+</html>

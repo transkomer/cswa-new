@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sales Orders - TransKomunika</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap');
+        body { font-family: 'Plus Jakarta Sans', sans-serif; background-color: #f8fafc; }
+        
+        /* Pewarnaan Status */
+        .status-menunggu { background: #fef3c7; color: #d97706; border: 1px solid #fde68a; }
+        .status-followup { background: #e0e7ff; color: #4338ca; border: 1px solid #c7d2fe; }
+        .status-deal { background: #dcfce7; color: #15803d; border: 1px solid #bbf7d0; }
+        .status-batal { background: #fee2e2; color: #b91c1c; border: 1px solid #fecaca; }
+    </style>
+</head>
+<body class="text-slate-800 min-h-screen">
+
+    <nav class="bg-white border-b border-slate-200 sticky top-0 z-50 shadow-sm">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex justify-between h-16 items-center">
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 bg-amber-500 rounded-lg flex items-center justify-center text-white font-bold text-xl"><i class="fa-solid fa-file-invoice-dollar"></i></div>
+                <span class="font-bold text-xl">Daftar Prospek (Sales)</span>
+            </div>
+            <a href="/portal" class="bg-slate-100 hover:bg-slate-200 text-slate-600 px-4 py-2 rounded-lg font-medium border border-slate-200"><i class="fa-solid fa-arrow-left mr-2"></i>Kembali</a>
+        </div>
+    </nav>
+
+    <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        
+        <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+            <div class="p-5 border-b border-slate-200 flex justify-between items-center bg-slate-50">
+                <h2 class="font-bold text-slate-700">Pipeline Terjemahan Baru</h2>
+                <button onclick="loadSales()" class="text-sm bg-white border border-slate-300 px-3 py-1.5 rounded-lg hover:bg-slate-50"><i class="fa-solid fa-rotate mr-1"></i> Segarkan</button>
+            </div>
+            <div class="overflow-x-auto">
+                <table class="w-full text-left border-collapse whitespace-nowrap">
+                    <thead>
+                        <tr class="bg-white text-slate-500 text-xs uppercase tracking-wider border-b border-slate-200">
+                            <th class="p-4 font-semibold">Tgl Masuk</th>
+                            <th class="p-4 font-semibold">Nama Klien / No WA</th>
+                            <th class="p-4 font-semibold">Email</th>
+                            <th class="p-4 font-semibold text-center">Dokumen</th>
+                            <th class="p-4 font-semibold">Status Closing</th>
+                            <th class="p-4 font-semibold text-center">Agen</th>
+                            <th class="p-4 font-semibold">Aksi</th>
+                        </tr>
+                    </thead>
+                    <tbody id="salesTableBody" class="divide-y divide-slate-100 text-sm">
+                        <!-- Data Masuk ke Sini -->
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+    </main>
+
+    <script>
+        function formatDate(dateStr) {
+            return new Date(dateStr).toLocaleString('id-ID', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' });
+        }
+
+        function getStatusClass(status) {
+            if(status === 'Follow Up') return 'status-followup';
+            if(status === 'Deal (Closed)') return 'status-deal';
+            if(status === 'Batal') return 'status-batal';
+            return 'status-menunggu';
+        }
+
+        function loadSales() {
+            document.getElementById('salesTableBody').innerHTML = '<tr><td colspan="6" class="p-8 text-center text-slate-400">Memuat data prospek...</td></tr>';
+            
+            fetch('/api/sales')
+                .then(res => res.json())
+                .then(res => {
+                    if (!res.success || res.data.length === 0) {
+                        document.getElementById('salesTableBody').innerHTML = '<tr><td colspan="6" class="p-8 text-center text-slate-400">Belum ada prospek/sales order baru.</td></tr>';
+                        return;
+                    }
+
+                    let html = '';
+                    res.data.forEach(order => {
+                        const docLink = order.document_url 
+                            ? `<a href="${order.document_url}" target="_blank" class="text-blue-600 hover:underline"><i class="fa-solid fa-file-pdf text-rose-500 mr-1"></i>Lihat File</a>` 
+                            : `<span class="text-slate-400 italic">Tidak ada file</span>`;
+
+                        html += `
+                            <tr class="hover:bg-slate-50 transition-colors">
+                                <td class="p-4 text-slate-500">${formatDate(order.created_at)}</td>
+                                <td class="p-4">
+                                    <div class="font-bold text-slate-800">${order.customer_name || 'Tanpa Nama'}</div>
+                                    <div class="text-xs text-slate-500"><i class="fa-brands fa-whatsapp text-green-500 mr-1"></i> ${order.chat_id.split('@')[0]}</div>
+                                </td>
+                                <td class="p-4 text-slate-600">${order.email || '-'}</td>
+                                <td class="p-4 text-center">${docLink}</td>
+                                <td class="p-4">
+                                    <span class="px-3 py-1 rounded-full text-xs font-bold ${getStatusClass(order.status)}">${order.status}</span>
+                                </td>
+                                <!-- TAMBAHKAN BARIS INI UNTUK MENAMPILKAN AGEN -->
+                                <td class="p-4 text-center">
+                                    <span class="text-xs font-semibold bg-slate-100 text-slate-600 px-2 py-1 rounded border border-slate-200">
+                                        <i class="fa-solid fa-user-tie mr-1"></i> ${order.agent_name || '-'}
+                                    </span>
+                                </td>
+                                <!-- ========================================= -->
+                                <td class="p-4">
+                                    <select onchange="updateStatus(${order.id}, this.value)" class="bg-white border border-slate-300 text-slate-700 text-xs rounded-lg px-2 py-1 outline-none focus:border-amber-500 cursor-pointer">
+                                        <option value="">Ubah Status...</option>
+                                        <option value="Menunggu Estimasi">Menunggu Estimasi</option>
+                                        <option value="Follow Up">Follow Up Agen</option>
+                                        <option value="Deal (Closed)">Deal (Closed)</option>
+                                        <option value="Batal">Batal</option>
+                                    </select>
+                                </td>
+                            </tr>
+                        `;
+                    });
+                    document.getElementById('salesTableBody').innerHTML = html;
+                });
+        }
+
+        function updateStatus(id, newStatus) {
+            if(!newStatus) return;
+            fetch(`/api/sales/${id}`, {
+                method: 'PUT',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ status: newStatus })
+            })
+            .then(res => res.json())
+            .then(data => {
+                if(data.success) loadSales();
+                else alert('Gagal update status!');
+            });
+        }
+
+        loadSales();
+    </script>
+</body>
+</html>

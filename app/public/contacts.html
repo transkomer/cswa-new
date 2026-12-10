@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Database Kontak - OmniCRM</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="icon" href="/cswa-192.png" type="image/png">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>body { font-family: 'Inter', sans-serif; }</style>
+</head>
+<body class="bg-slate-50 min-h-screen p-4 md:p-8">
+    <div class="max-w-6xl mx-auto space-y-6">
+        
+        <!-- HEADER -->
+        <div class="flex justify-between items-center mb-6">
+            <h1 class="text-2xl font-bold text-slate-800 flex items-center gap-3">
+                <div class="bg-indigo-600 text-white w-10 h-10 rounded-lg flex items-center justify-center shadow-md">
+                    <i class="fa-solid fa-address-book"></i>
+                </div>
+                Database Kontak
+            </h1>
+            <a href="/portal" class="bg-white border border-slate-300 hover:bg-slate-50 text-slate-700 px-4 py-2 rounded-lg font-semibold transition-colors shadow-sm"><i class="fa-solid fa-arrow-left"></i> Dashboard</a>
+        </div>
+
+        <div class="bg-white p-6 rounded-2xl shadow-sm border border-slate-200">
+            
+            <!-- TOOLBAR: SEARCH, IMPORT, EXPORT -->
+            <div class="flex flex-col md:flex-row justify-between items-center mb-6 gap-4">
+                
+                <!-- Search Bar -->
+                <div class="relative w-full md:w-96">
+                    <span class="absolute inset-y-0 left-0 flex items-center pl-3 text-gray-400"><i class="fa-solid fa-search"></i></span>
+                    <input type="text" id="searchInput" onkeyup="filterTable()" placeholder="Cari nama, nomor, atau label..." class="w-full py-2.5 pl-10 pr-4 bg-slate-50 border border-slate-300 rounded-xl text-sm focus:ring-2 focus:ring-indigo-500 outline-none">
+                </div>
+                
+                <!-- Aksi Tombol -->
+                <div class="flex w-full md:w-auto gap-3">
+  
+                    <!-- Tombol Sync LID -->
+                    <button id="btnSyncLid" onclick="syncLidContacts()" class="flex-1 md:flex-none bg-purple-600 hover:bg-purple-700 text-white font-bold py-2.5 px-4 rounded-xl shadow-sm transition-colors flex items-center justify-center gap-2" title="Tarik nomor WA asli dari riwayat kontak lama (Maksimal 50 kontak sekali klik)">
+                        <i class="fa-solid fa-rotate-right"></i> <span class="hidden sm:inline">Sync Nomor Lama</span>
+                    </button>
+                  
+                    <!-- Input File Tersembunyi -->
+                    <input type="file" id="fileExcel" accept=".xlsx, .xls" class="hidden" onchange="importExcel()">
+                    
+                    <!-- Tombol Import -->
+                    <button id="btnImport" onclick="document.getElementById('fileExcel').click()" class="flex-1 md:flex-none bg-blue-600 hover:bg-blue-700 text-white font-bold py-2.5 px-4 rounded-xl shadow-sm transition-colors flex items-center justify-center gap-2">
+                        <i class="fa-solid fa-file-import"></i> <span class="hidden sm:inline">Import Excel</span>
+                    </button>
+                    
+                    <!-- Tombol Export -->
+                    <button onclick="exportCSV()" class="flex-1 md:flex-none bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-2.5 px-4 rounded-xl shadow-sm transition-colors flex items-center justify-center gap-2">
+                        <i class="fa-solid fa-file-export"></i> <span class="hidden sm:inline">Export CSV</span>
+                    </button>
+                    
+
+                </div>
+            </div>
+
+            <!-- TABEL DATA -->
+            <div class="overflow-x-auto rounded-xl border border-slate-200">
+                <table class="w-full text-left border-collapse" id="contactsTable">
+                    <thead>
+                        <tr class="bg-slate-100 text-slate-700 text-sm">
+                            <th class="py-3 px-4 font-bold border-b border-slate-200">Saluran & Kontak</th>
+                            <th class="py-3 px-4 font-bold border-b border-slate-200">Nama Pelanggan</th>
+                            <th class="py-3 px-4 font-bold border-b border-slate-200">Label CRM</th>
+                            <th class="py-3 px-4 font-bold border-b border-slate-200">Interaksi Terakhir</th>
+                        </tr>
+                    </thead>
+                    <tbody id="tableBody" class="text-sm text-slate-700">
+                        <tr><td colspan="4" class="text-center py-8 text-slate-500"><i class="fa-solid fa-spinner fa-spin mr-2"></i> Memuat data...</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- Panggil Socket.io agar tabel refresh otomatis jika ada yang upload -->
+    <script src="/socket.io/socket.io.js"></script>
+    <script>
+        const socket = io();
+        let allData = [];
+
+        // Dengarkan perintah refresh dari server jika import berhasil
+        socket.on('contacts_imported', () => {
+            loadContacts();
+        });
+
+        // Tampilan Badge
+        function getLabelBadge(label) {
+            const badges = {
+                'hot_lead': '<span class="bg-orange-100 text-orange-700 px-2 py-1 rounded-md text-xs font-bold border border-orange-200">🔥 Hot Lead</span>',
+                'follow_up': '<span class="bg-yellow-100 text-yellow-700 px-2 py-1 rounded-md text-xs font-bold border border-yellow-200">⏳ Follow Up</span>',
+                'klien': '<span class="bg-green-100 text-green-700 px-2 py-1 rounded-md text-xs font-bold border border-green-200">💼 Klien Aktif</span>',
+                'spam': '<span class="bg-red-100 text-red-700 px-2 py-1 rounded-md text-xs font-bold border border-red-200">🚫 Spam</span>',
+                'none': '<span class="bg-slate-100 text-slate-500 px-2 py-1 rounded-md text-xs font-medium border border-slate-200">Tanpa Label</span>'
+            };
+            return badges[label] || badges['none'];
+        }
+
+        // Muat Data
+        async function loadContacts() {
+            try {
+                const res = await fetch('/api/contacts-list');
+                const result = await res.json();
+                
+                if (result.success) {
+                    allData = result.data;
+                    renderTable(allData);
+                } else {
+                    throw new Error(result.error);
+                }
+            } catch (err) {
+                document.getElementById('tableBody').innerHTML = '<tr><td colspan="4" class="text-center py-4 text-red-500">Gagal memuat data. Periksa koneksi Database.</td></tr>';
+            }
+        }
+
+        // Render Tabel
+        function renderTable(data) {
+            const tbody = document.getElementById('tableBody');
+            tbody.innerHTML = '';
+            
+            if (data.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="4" class="text-center py-8 text-slate-500">Belum ada kontak</td></tr>';
+                return;
+            }
+
+            data.forEach(row => {
+                // REVISI PENTING: Gunakan display_number hasil resolve LID jika ada, atau fallback ke chat_id
+                let rawNumber = row.display_number || row.chat_id; 
+                // Bersihkan ekor meta @c.us, @lid, atau @s.whatsapp.net dari tampilan layar
+                const cleanNumber = rawNumber.replace(/@c\.us|@lid|@s\.whatsapp\.net/g, ''); 
+                
+                const displayName = row.name || '<em class="text-slate-400">Belum diberi nama</em>';
+                const dateStr = new Date(row.last_interaction).toLocaleDateString('id-ID', {day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute:'2-digit'});
+                
+                let chanIcon = '<i class="fa-brands fa-whatsapp text-emerald-500 mr-1.5" title="WhatsApp"></i>';
+                if (row.chat_id.startsWith('ig:')) chanIcon = '<i class="fa-brands fa-instagram text-pink-500 mr-1.5" title="Instagram"></i>';
+                else if (row.chat_id.startsWith('fb:')) chanIcon = '<i class="fa-brands fa-facebook-messenger text-blue-500 mr-1.5" title="Facebook"></i>';
+
+                tbody.innerHTML += `
+                    <tr class="hover:bg-slate-50 border-b border-slate-100 transition-colors">
+                        <td class="py-3 px-4 font-mono font-medium flex items-center">${chanIcon} ${cleanNumber}</td>
+                        <td class="py-3 px-4 font-semibold">${displayName}</td>
+                        <td class="py-3 px-4">${getLabelBadge(row.label)}</td>
+                        <td class="py-3 px-4 text-xs text-slate-500">${dateStr}</td>
+                    </tr>
+                `;
+            });
+        }
+
+        // Pencarian (Sudah dioptimalkan untuk mencari nomor hasil resolve)
+        function filterTable() {
+            const term = document.getElementById('searchInput').value.toLowerCase();
+            const filtered = allData.filter(row => {
+                const rawNumber = row.display_number || row.chat_id;
+                const num = rawNumber.replace(/@c\.us|@lid|@s\.whatsapp\.net/g, '').toLowerCase();
+                const name = (row.name || '').toLowerCase();
+                const lbl = row.label.toLowerCase();
+                return num.includes(term) || name.includes(term) || lbl.includes(term);
+            });
+            renderTable(filtered);
+        }
+
+        // Import Excel
+        async function importExcel() {
+            const fileInput = document.getElementById('fileExcel');
+            if (fileInput.files.length === 0) return; 
+
+            const formData = new FormData();
+            formData.append('file', fileInput.files[0]);
+
+            const btn = document.getElementById('btnImport');
+            const originalText = btn.innerHTML;
+            btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> <span class="hidden sm:inline">Mengimpor...</span>';
+            btn.disabled = true;
+
+            try {
+                const res = await fetch('/api/contacts/import', { method: 'POST', body: formData });
+                const data = await res.json();
+                
+                if (data.success) {
+                    alert(data.message);
+                    loadContacts(); 
+                } else {
+                    alert("Gagal: " + data.error);
+                }
+            } catch (e) {
+                alert("Kesalahan jaringan saat mengimpor.");
+            } finally {
+                btn.innerHTML = originalText;
+                btn.disabled = false;
+                fileInput.value = ''; 
+            }
+        }
+
+        // Export CSV
+        function exportCSV() {
+            if (allData.length === 0) return alert('Tidak ada data untuk diekspor');
+            
+            let csvContent = "Nomor,Nama,Label CRM\n";
+            
+            allData.forEach(row => {
+                const rawNumber = row.display_number || row.chat_id;
+                const cleanNumber = rawNumber.replace(/@c\.us|@lid|@s\.whatsapp\.net/g, '');
+                const cleanName = row.name ? row.name.replace(/,/g, ' ') : ''; 
+                csvContent += `${cleanNumber},${cleanName},${row.label}\n`;
+            });
+
+            const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+            const link = document.createElement("a");
+            const url = URL.createObjectURL(blob);
+            link.setAttribute("href", url);
+            link.setAttribute("download", `Data_Kontak_${new Date().toISOString().slice(0,10)}.csv`);
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+        }
+
+        loadContacts();
+
+        // Fungsi Sinkronisasi LID Manual
+        async function syncLidContacts() {
+            const btn = document.getElementById('btnSyncLid');
+            const originalText = btn.innerHTML;
+            btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> <span class="hidden sm:inline">Memproses...</span>';
+            btn.disabled = true;
+
+            try {
+                const res = await fetch('/api/contacts/sync-lid', { method: 'POST' });
+                const data = await res.json();
+                
+                if (data.success) {
+                    alert(data.message); // Notifikasi bahwa proses sedang berjalan
+                } else {
+                    alert("Gagal: " + data.error);
+                }
+            } catch (e) {
+                alert("Kesalahan jaringan saat memulai sinkronisasi.");
+            } finally {
+                // Kembalikan tombol ke bentuk semula setelah perintah terkirim (proses aslinya berjalan di background server)
+                setTimeout(() => {
+                    btn.innerHTML = originalText;
+                    btn.disabled = false;
+                }, 3000);
+            }
+        }
+
+    </script>
+</body>
+</html>

@@ -1,0 +1,34 @@
+# Environment Variables (Wajib di-ignore)
+.env
+.env.*
+!.env.example
+
+# Node.js / Next.js / Frontend
+node_modules/
+.next/
+out/
+dist/
+build/
+*.tsbuildinfo
+npm-debug.log*
+yarn-error.log*
+
+# Python / Backend
+venv/
+.venv/
+__pycache__/
+*.py[cod]
+
+# Database Backups, Logs & Keys
+backups/
+*.sql
+*.dump
+*.log
+*.pem
+*.key
+
+# OS & Editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

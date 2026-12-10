@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Analytics Dashboard - CS Command Center</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="icon" href="/cswa-192.png" type="image/png">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Panggil Library Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>body { font-family: 'Inter', sans-serif; }</style>
+</head>
+<body class="bg-slate-50 min-h-screen p-4 md:p-8">
+    <div class="max-w-6xl mx-auto space-y-6">
+        
+        <!-- HEADER -->
+        <div class="flex justify-between items-center mb-8">
+            <h1 class="text-2xl font-bold text-slate-800 flex items-center gap-3">
+                <div class="bg-indigo-600 text-white w-10 h-10 rounded-lg flex items-center justify-center shadow-md">
+                    <i class="fa-solid fa-chart-pie"></i>
+                </div>
+                Analytics & Performa (7 Hari Terakhir)
+            </h1>
+            <a href="/portal" class="bg-white border border-slate-300 hover:bg-slate-50 text-slate-700 px-4 py-2 rounded-lg font-semibold transition-colors shadow-sm"><i class="fa-solid fa-arrow-left"></i> Dashboard</a>
+        </div>
+
+        <!-- SCORECARDS (KARTU RINGKASAN) -->
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-6">
+            <div class="bg-white p-6 rounded-2xl shadow-sm border border-slate-200 flex items-center gap-4">
+                <div class="bg-blue-100 text-blue-600 w-12 h-12 rounded-full flex items-center justify-center text-xl"><i class="fa-solid fa-inbox"></i></div>
+                <div><p class="text-sm font-semibold text-slate-500">Total Pesan Masuk</p><p id="scoreMasuk" class="text-2xl font-bold text-slate-800">...</p></div>
+            </div>
+            <div class="bg-white p-6 rounded-2xl shadow-sm border border-slate-200 flex items-center gap-4">
+                <div class="bg-emerald-100 text-emerald-600 w-12 h-12 rounded-full flex items-center justify-center text-xl"><i class="fa-solid fa-paper-plane"></i></div>
+                <div><p class="text-sm font-semibold text-slate-500">Total Pesan Keluar</p><p id="scoreKeluar" class="text-2xl font-bold text-slate-800">...</p></div>
+            </div>
+            <div class="bg-white p-6 rounded-2xl shadow-sm border border-slate-200 flex items-center gap-4">
+                <div class="bg-purple-100 text-purple-600 w-12 h-12 rounded-full flex items-center justify-center text-xl"><i class="fa-solid fa-robot"></i></div>
+                <div><p class="text-sm font-semibold text-slate-500">Otomatisasi AI</p><p id="scoreAi" class="text-2xl font-bold text-slate-800">...</p></div>
+            </div>
+        </div>
+
+        <!-- AREA GRAFIK -->
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+            
+            <!-- GRAFIK GARIS (TRAFFIC) -->
+            <div class="bg-white p-6 rounded-2xl shadow-sm border border-slate-200 lg:col-span-2">
+                <h3 class="text-lg font-bold text-slate-800 mb-4 flex items-center gap-2"><i class="fa-solid fa-chart-line text-indigo-500"></i> Tren Lalu Lintas Pesan</h3>
+                <div class="relative h-72 w-full">
+                    <canvas id="trafficChart"></canvas>
+                </div>
+            </div>
+
+            <!-- GRAFIK DONAT (AI vs MANUSIA) -->
+            <div class="bg-white p-6 rounded-2xl shadow-sm border border-slate-200">
+                <h3 class="text-lg font-bold text-slate-800 mb-4 flex items-center gap-2"><i class="fa-solid fa-users-gear text-purple-500"></i> Efisiensi Penanganan</h3>
+                <div class="relative h-64 w-full flex justify-center">
+                    <canvas id="efficiencyChart"></canvas>
+                </div>
+                <p class="text-xs text-center text-slate-500 mt-4">Perbandingan pesan yang dijawab otomatis oleh AI dengan balasan manual Agen Manusia.</p>
+            </div>
+
+        </div>
+    </div>
+
+    <script>
+        async function loadAnalytics() {
+            try {
+                const res = await fetch('/api/analytics-data');
+                const result = await res.json();
+                
+                if(!result.success) return alert('Gagal memuat data analitik.');
+                const data = result.data;
+
+                // 1. UPDATE KARTU RINGKASAN
+                document.getElementById('scoreMasuk').innerText = data.summary.totalMasuk.toLocaleString('id-ID');
+                document.getElementById('scoreKeluar').innerText = data.summary.totalKeluar.toLocaleString('id-ID');
+                
+                let aiCount = 0; let humanCount = 0;
+                data.aiVsHuman.forEach(item => {
+                    if(item.tipe === 'AI Assistant') aiCount = item.total;
+                    else humanCount = item.total;
+                });
+                
+                const totalReply = aiCount + humanCount;
+                const aiPercentage = totalReply > 0 ? Math.round((aiCount / totalReply) * 100) : 0;
+                document.getElementById('scoreAi').innerText = `${aiPercentage}%`;
+
+                // 2. RENDER GRAFIK TRAFFIC (BAR/LINE)
+                const labels = data.traffic.map(t => {
+                    // Format tanggal agar lebih cantik (misal: "12 Ags")
+                    const date = new Date(t.tanggal);
+                    return date.toLocaleDateString('id-ID', { day: 'numeric', month: 'short' });
+                });
+                const dataMasuk = data.traffic.map(t => t.pesan_masuk);
+                const dataKeluar = data.traffic.map(t => t.pesan_keluar);
+
+                new Chart(document.getElementById('trafficChart'), {
+                    type: 'line',
+                    data: {
+                        labels: labels,
+                        datasets: [
+                            {
+                                label: 'Pesan Masuk (Pelanggan)',
+                                data: dataMasuk,
+                                borderColor: '#3b82f6', // blue-500
+                                backgroundColor: 'rgba(59, 130, 246, 0.1)',
+                                borderWidth: 3,
+                                tension: 0.4,
+                                fill: true
+                            },
+                            {
+                                label: 'Pesan Keluar (CS + AI)',
+                                data: dataKeluar,
+                                borderColor: '#10b981', // emerald-500
+                                backgroundColor: 'transparent',
+                                borderWidth: 3,
+                                tension: 0.4,
+                                borderDash: [5, 5]
+                            }
+                        ]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: { legend: { position: 'bottom' } },
+                        scales: { y: { beginAtZero: true, grid: { borderDash: [2, 4] } } }
+                    }
+                });
+
+                // 3. RENDER GRAFIK DONAT (AI vs MANUSIA)
+                new Chart(document.getElementById('efficiencyChart'), {
+                    type: 'doughnut',
+                    data: {
+                        labels: ['AI Assistant', 'Agen Manusia'],
+                        datasets: [{
+                            data: [aiCount, humanCount],
+                            backgroundColor: ['#8b5cf6', '#f59e0b'], // purple-500, amber-500
+                            borderWidth: 0,
+                            hoverOffset: 4
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        cutout: '70%',
+                        plugins: { legend: { position: 'bottom' } }
+                    }
+                });
+
+            } catch (err) {
+                console.error("Gagal memuat analitik", err);
+            }
+        }
+        
+        loadAnalytics();
+    </script>
+</body>
+</html>

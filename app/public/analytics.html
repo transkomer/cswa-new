@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Analitik & Bisnis - OmniCRM</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap');
+        body { font-family: 'Plus Jakarta Sans', sans-serif; background-color: #f8fafc; }
+    </style>
+</head>
+<body class="text-slate-800 min-h-screen">
+
+    <nav class="bg-white border-b border-slate-200 sticky top-0 z-50 shadow-sm">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex justify-between h-16 items-center">
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 bg-indigo-500 rounded-lg flex items-center justify-center text-white font-bold text-xl"><i class="fa-solid fa-chart-line"></i></div>
+                <span class="font-bold text-xl">Dasbor Analitik & Bisnis</span>
+            </div>
+            <a href="/portal" class="bg-slate-100 hover:bg-slate-200 text-slate-600 px-4 py-2 rounded-lg font-medium border border-slate-200 transition-colors"><i class="fa-solid fa-arrow-left mr-2"></i>Kembali</a>
+        </div>
+    </nav>
+
+    <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        
+        <!-- Summary Cards -->
+        <div class="grid grid-cols-1 md:grid-cols-4 gap-6 mb-8">
+            <div class="bg-white p-6 rounded-2xl shadow-sm border border-slate-200 border-l-4 border-l-sky-500">
+                <div class="text-slate-500 text-sm font-semibold mb-1">Total Interaksi Chat</div>
+                <div class="text-3xl font-bold text-slate-800" id="valInteraksi">0</div>
+                <div class="text-xs text-slate-400 mt-2">7 Hari Terakhir</div>
+            </div>
+            <div class="bg-white p-6 rounded-2xl shadow-sm border border-slate-200 border-l-4 border-l-purple-500">
+                <div class="text-slate-500 text-sm font-semibold mb-1">Total Prospek Masuk</div>
+                <div class="text-3xl font-bold text-slate-800" id="valProspek">0</div>
+                <div class="text-xs text-slate-400 mt-2">Terekam di Sales Pipeline</div>
+            </div>
+            <div class="bg-white p-6 rounded-2xl shadow-sm border border-slate-200 border-l-4 border-l-emerald-500">
+                <div class="text-slate-500 text-sm font-semibold mb-1">Total Deal (Closed)</div>
+                <div class="text-3xl font-bold text-emerald-600" id="valDeal">0</div>
+                <div class="text-xs text-emerald-500 font-medium mt-2"><i class="fa-solid fa-arrow-trend-up mr-1"></i> Sukses diakuisisi</div>
+            </div>
+            <div class="bg-white p-6 rounded-2xl shadow-sm border border-slate-200 border-l-4 border-l-rose-500">
+                <div class="text-slate-500 text-sm font-semibold mb-1">Tingkat Konversi (Win Rate)</div>
+                <div class="text-3xl font-bold text-slate-800" id="valWinRate">0%</div>
+                <div class="text-xs text-slate-400 mt-2">Deal / Total Prospek</div>
+            </div>
+        </div>
+        <!-- Charts Grid -->
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            <!-- Traffic Chat -->
+            <div class="bg-white p-6 rounded-2xl shadow-sm border border-slate-200">
+                <h3 class="font-bold text-slate-700 mb-4"><i class="fa-solid fa-comments text-sky-500 mr-2"></i>Lalu Lintas Pesan (7 Hari)</h3>
+                <div class="relative h-64 w-full">
+                    <canvas id="trafficChart"></canvas>
+                </div>
+            </div>
+            
+            <!-- Trend Prospek Baru -->
+            <div class="bg-white p-6 rounded-2xl shadow-sm border border-slate-200">
+                <h3 class="font-bold text-slate-700 mb-4"><i class="fa-solid fa-chart-column text-indigo-500 mr-2"></i>Tren Prospek Harian</h3>
+                <div class="relative h-64 w-full">
+                    <canvas id="salesTrendChart"></canvas>
+                </div>
+            </div>
+
+            <!-- Distribusi AI vs Agen -->
+            <div class="bg-white p-6 rounded-2xl shadow-sm border border-slate-200">
+                <h3 class="font-bold text-slate-700 mb-4"><i class="fa-solid fa-robot text-purple-500 mr-2"></i>Penanganan AI vs Manusia</h3>
+                <div class="relative h-64 w-full flex justify-center">
+                    <canvas id="aiChart"></canvas>
+                </div>
+            </div>
+
+            <!-- Status Pipeline Bisnis -->
+            <div class="bg-white p-6 rounded-2xl shadow-sm border border-slate-200">
+                <h3 class="font-bold text-slate-700 mb-4"><i class="fa-solid fa-funnel-dollar text-emerald-500 mr-2"></i>Rasio Status Pipeline</h3>
+                <div class="relative h-64 w-full flex justify-center">
+                    <canvas id="pipelineChart"></canvas>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <script>
+        // Set Default Font untuk Chart.js
+        Chart.defaults.font.family = "'Plus Jakarta Sans', sans-serif";
+        Chart.defaults.color = '#64748b';
+
+        fetch('/api/analytics-data')
+            .then(res => res.json())
+            .then(res => {
+                if(!res.success) return alert("Gagal memuat data analitik.");
+                const data = res.data;
+
+                // 1. Update Angka Summary
+                document.getElementById('valInteraksi').innerText = data.summary.totalMasuk + data.summary.totalKeluar;
+                document.getElementById('valProspek').innerText = data.summary.totalProspek;
+                document.getElementById('valDeal').innerText = data.summary.totalDeal;
+                
+                let winRate = 0;
+                if(data.summary.totalProspek > 0) {
+                    winRate = Math.round((data.summary.totalDeal / data.summary.totalProspek) * 100);
+                }
+                document.getElementById('valWinRate').innerText = winRate + '%';
+
+                // 2. Render Grafik Traffic Chat (Line)
+                const labelsTraffic = data.traffic.map(t => t.tanggal.substring(5));
+                new Chart(document.getElementById('trafficChart'), {
+                    type: 'line',
+                    data: {
+                        labels: labelsTraffic,
+                        datasets: [
+                            { label: 'Masuk', data: data.traffic.map(t => t.pesan_masuk), borderColor: '#3b82f6', backgroundColor: '#3b82f6', tension: 0.3 },
+                            { label: 'Keluar', data: data.traffic.map(t => t.pesan_keluar), borderColor: '#10b981', backgroundColor: '#10b981', tension: 0.3 }
+                        ]
+                    },
+                    options: { responsive: true, maintainAspectRatio: false }
+                });
+
+                // 3. Render Grafik Trend Prospek (Bar)
+                const labelsTrend = data.salesTrend.map(t => t.tanggal.substring(5));
+                new Chart(document.getElementById('salesTrendChart'), {
+                    type: 'bar',
+                    data: {
+                        labels: labelsTrend,
+                        datasets: [{ 
+                            label: 'Prospek Baru', 
+                            data: data.salesTrend.map(t => t.total), 
+                            backgroundColor: '#6366f1',
+                            borderRadius: 6
+                        }]
+                    },
+                    options: { responsive: true, maintainAspectRatio: false }
+                });
+
+                // 4. Render Grafik AI vs Human (Doughnut)
+                new Chart(document.getElementById('aiChart'), {
+                    type: 'doughnut',
+                    data: {
+                        labels: data.aiVsHuman.map(d => d.tipe),
+                        datasets: [{ 
+                            data: data.aiVsHuman.map(d => d.total), 
+                            backgroundColor: ['#a855f7', '#f59e0b', '#cbd5e1'] 
+                        }]
+                    },
+                    options: { cutout: '70%', plugins: { legend: { position: 'bottom' } } }
+                });
+
+                // 5. Render Grafik Pipeline Status (Pie)
+                const statusColors = {
+                    'Menunggu Estimasi': '#fcd34d',
+                    'Follow Up': '#818cf8',
+                    'Deal (Closed)': '#34d399',
+                    'Batal': '#f87171'
+                };
+                const bgColors = data.salesStatus.map(d => statusColors[d.status] || '#cbd5e1');
+
+                new Chart(document.getElementById('pipelineChart'), {
+                    type: 'pie',
+                    data: {
+                        labels: data.salesStatus.map(d => d.status),
+                        datasets: [{ 
+                            data: data.salesStatus.map(d => d.total), 
+                            backgroundColor: bgColors 
+                        }]
+                    },
+                    options: { plugins: { legend: { position: 'bottom' } } }
+                });
+            });
+    </script>
+</body>
+</html>

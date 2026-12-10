@@ -1,0 +1,263 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Laporan Riwayat Chat - OmniCRM</title>
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- FontAwesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Library SheetJS untuk Export ke Excel -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    <link rel="icon" href="/cswa-192.png" type="image/png">
+    
+    <style>
+        body { font-family: 'Inter', sans-serif; }
+        /* Kustomisasi scrollbar untuk tabel */
+        .table-container::-webkit-scrollbar { height: 8px; width: 8px; }
+        .table-container::-webkit-scrollbar-track { background: #f1f5f9; border-radius: 4px; }
+        .table-container::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 4px; }
+        .table-container::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+        
+        /* Efek klik pada header tabel */
+        th.sortable { cursor: pointer; user-select: none; transition: background-color 0.2s; }
+        th.sortable:hover { background-color: #0f766e; /* Tailwind teal-700 */ }
+    </style>
+</head>
+<body class="bg-gray-100 min-h-screen p-4 md:p-8">
+    
+    <div class="max-w-7xl mx-auto">
+        
+        <!-- HEADER -->
+        <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center mb-6 gap-4">
+            <h1 class="text-2xl font-bold text-gray-800 flex items-center gap-3">
+                <div class="bg-teal-600 text-white w-10 h-10 rounded-lg flex items-center justify-center shadow-md">
+                    <i class="fa-solid fa-clock-rotate-left"></i>
+                </div>
+                Laporan Riwayat Chat
+            </h1>
+            <a href="/portal" class="bg-white border border-gray-300 hover:bg-gray-50 text-gray-700 px-4 py-2 rounded-lg font-semibold transition-colors shadow-sm flex items-center gap-2 text-sm">
+                <i class="fa-solid fa-arrow-left"></i> Kembali ke Dashboard
+            </a>
+        </div>
+
+        <!-- CONTROL PANEL (Filter & Export) -->
+        <div class="bg-white p-4 rounded-xl shadow-sm border border-gray-200 mb-6 flex flex-col sm:flex-row justify-between items-center gap-4">
+            
+            <div id="filter-container" class="flex flex-col sm:flex-row items-start sm:items-center gap-3 w-full sm:w-auto">
+                <label class="font-semibold text-gray-600 text-sm whitespace-nowrap">
+                    <i class="fa-solid fa-filter mr-1"></i> Filter Agen:
+                </label>
+                <select id="filter-agent" onchange="applyFilters()" class="w-full sm:w-64 bg-gray-50 border border-gray-300 text-gray-900 text-sm rounded-lg focus:ring-teal-500 focus:border-teal-500 block p-2.5 transition-colors">
+                    <option value="ALL">Tampilkan Semua (Agen & Pelanggan)</option>
+                </select>
+            </div>
+            
+            <button id="btn-export" onclick="exportToExcel()" class="w-full sm:w-auto bg-green-600 hover:bg-green-700 text-white px-5 py-2.5 rounded-lg font-semibold transition-colors shadow-sm flex items-center justify-center gap-2 text-sm">
+                <i class="fa-solid fa-file-excel"></i> Export ke Excel
+            </button>
+            
+        </div>
+
+        <!-- TABEL DATA -->
+        <div class="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden">
+            <div class="table-container overflow-x-auto">
+                <table id="history-table" class="w-full text-sm text-left text-gray-600 min-w-[800px]">
+                    <thead class="text-xs text-white uppercase bg-teal-800">
+                        <tr>
+                            <th scope="col" class="px-6 py-4 sortable whitespace-nowrap" onclick="sortBy('created_at')" title="Urutkan Waktu">
+                                Waktu <i id="sort-created_at" class="fa-solid fa-sort-down ml-1"></i>
+                            </th>
+                            <th scope="col" class="px-6 py-4 sortable" onclick="sortBy('push_name')" title="Urutkan Nama">
+                                Nama / No Pelanggan <i id="sort-push_name" class="fa-solid fa-sort ml-1 text-teal-500"></i>
+                            </th>
+                            <th scope="col" class="px-6 py-4 sortable whitespace-nowrap text-center" onclick="sortBy('is_from_me')" title="Urutkan Tipe Chat">
+                                Tipe <i id="sort-is_from_me" class="fa-solid fa-sort ml-1 text-teal-500"></i>
+                            </th>
+                            <th scope="col" class="px-6 py-4 sortable whitespace-nowrap" onclick="sortBy('agent_name')" title="Urutkan Agen">
+                                Agen Penjawab <i id="sort-agent_name" class="fa-solid fa-sort ml-1 text-teal-500"></i>
+                            </th>
+                            <th scope="col" class="px-6 py-4 w-1/3">
+                                Isi Pesan
+                            </th>
+                        </tr>
+                    </thead>
+                    <tbody id="table-body">
+                        <!-- Loading State -->
+                        <tr>
+                            <td colspan="5" class="px-6 py-10 text-center text-gray-500">
+                                <i class="fa-solid fa-spinner fa-spin text-3xl mb-3 text-teal-600"></i>
+                                <p>Menarik data dari server MariaDB...</p>
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+        
+    </div>
+
+    <script>
+        let rawData = [];
+        let currentSortCol = 'created_at';
+        let currentSortAsc = false; // Default: Descending (Terbaru di atas)
+
+        async function loadHistory() {
+            try {
+                // Cek role user
+                const meRes = await fetch('/api/me');
+                const meData = await meRes.json();
+                
+                // Jika bukan admin, sembunyikan fitur filter dan export
+                if (meData.role !== 'administrator') {
+                    document.getElementById('filter-container').style.display = 'none';
+                    document.getElementById('btn-export').style.display = 'none';
+                }
+
+                // Tarik data
+                const res = await fetch('/api/history_data');
+                rawData = await res.json();
+                
+                if (meData.role === 'administrator') populateAgentFilter();
+                applyFilters();
+            } catch (err) {
+                document.getElementById('table-body').innerHTML = `
+                    <tr><td colspan="5" class="px-6 py-10 text-center text-red-500 font-semibold"><i class="fa-solid fa-triangle-exclamation text-2xl mb-2"></i><br>Gagal memuat data laporan.</td></tr>
+                `;
+            }
+        }
+
+        // Isi Dropdown Filter
+        function populateAgentFilter() {
+            const filter = document.getElementById('filter-agent');
+            const agents = new Set();
+            
+            rawData.forEach(row => {
+                if (row.agent_name) agents.add(row.agent_name);
+            });
+            
+            agents.forEach(agent => {
+                const opt = document.createElement('option');
+                opt.value = agent;
+                opt.innerText = `Hanya Tampilkan: ${agent}`;
+                filter.appendChild(opt);
+            });
+        }
+
+        // Logika Sorting
+        function sortBy(col) {
+            if (currentSortCol === col) {
+                currentSortAsc = !currentSortAsc; 
+            } else {
+                currentSortCol = col;
+                currentSortAsc = true;
+            }
+            
+            // Reset semua icon panah menjadi default (pudar)
+            ['created_at', 'push_name', 'is_from_me', 'agent_name'].forEach(c => {
+                const icon = document.getElementById('sort-' + c);
+                icon.className = 'fa-solid fa-sort ml-1 text-teal-500';
+            });
+            
+            // Ubah icon kolom yang aktif
+            const activeIcon = document.getElementById('sort-' + col);
+            activeIcon.className = currentSortAsc 
+                ? 'fa-solid fa-sort-up ml-1 text-white' 
+                : 'fa-solid fa-sort-down ml-1 text-white';
+            
+            applyFilters();
+        }
+
+        // Terapkan Filter & Urutkan
+        function applyFilters() {
+            const selectedAgent = document.getElementById('filter-agent') ? document.getElementById('filter-agent').value : 'ALL';
+            
+            let filtered = rawData.filter(row => {
+                if (selectedAgent === 'ALL') return true;
+                return row.agent_name === selectedAgent || row.is_from_me === 0; 
+            });
+            
+            filtered.sort((a, b) => {
+                let valA = a[currentSortCol];
+                let valB = b[currentSortCol];
+                
+                if (valA === null) valA = '';
+                if (valB === null) valB = '';
+                
+                if (valA < valB) return currentSortAsc ? -1 : 1;
+                if (valA > valB) return currentSortAsc ? 1 : -1;
+                return 0;
+            });
+            
+            renderTable(filtered);
+        }
+
+        // Render ke HTML
+        function renderTable(data) {
+            const tbody = document.getElementById('table-body');
+            tbody.innerHTML = '';
+            
+            if (data.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="5" class="px-6 py-10 text-center text-gray-500 font-medium">Tidak ada data percakapan yang ditemukan.</td></tr>';
+                return;
+            }
+            
+            data.forEach((row, index) => {
+                const tr = document.createElement('tr');
+                
+                // Efek baris selang-seling (Zebra)
+                const bgClass = index % 2 === 0 ? 'bg-white' : 'bg-gray-50';
+                const highlightClass = row.is_from_me ? '' : 'border-l-4 border-l-blue-400'; // Highlight pesan pelanggan
+                
+                tr.className = `${bgClass} ${highlightClass} border-b border-gray-100 hover:bg-teal-50 transition-colors`;
+                
+                // Format Waktu
+                const timeStr = new Date(row.created_at).toLocaleString('id-ID', {
+                    day: '2-digit', month: 'short', year: 'numeric', 
+                    hour: '2-digit', minute: '2-digit', second: '2-digit'
+                });
+                
+                // Format Badge Tipe Pesan
+                const typeBadge = row.is_from_me 
+                    ? `<span class="px-2.5 py-1 bg-green-100 text-green-800 text-xs font-bold rounded-md border border-green-200 whitespace-nowrap"><i class="fa-solid fa-arrow-right mr-1"></i>Keluar</span>` 
+                    : `<span class="px-2.5 py-1 bg-blue-100 text-blue-800 text-xs font-bold rounded-md border border-blue-200 whitespace-nowrap"><i class="fa-solid fa-arrow-left mr-1"></i>Masuk</span>`;
+                
+                // Agen Penjawab
+                const agent = row.agent_name 
+                    ? `<span class="font-semibold text-gray-700">${row.agent_name}</span>` 
+                    : `<span class="text-gray-400 italic">-</span>`;
+                
+                // Keamanan Dasar XSS untuk isi pesan
+                const safeText = (row.text || '').replace(/</g, "&lt;").replace(/>/g, "&gt;");
+
+                tr.innerHTML = `
+                    <td class="px-6 py-4 whitespace-nowrap text-gray-700">${timeStr}</td>
+                    <td class="px-6 py-4 font-medium text-gray-900">${row.push_name || row.chat_id}</td>
+                    <td class="px-6 py-4 text-center">${typeBadge}</td>
+                    <td class="px-6 py-4">${agent}</td>
+                    <td class="px-6 py-4 text-gray-600 max-w-md break-words">${safeText}</td>
+                `;
+                tbody.appendChild(tr);
+            });
+        }
+
+        // Export Excel Menggunakan SheetJS
+        function exportToExcel() {
+            const table = document.getElementById('history-table');
+            // Menghapus tag HTML / ikon saat di-export agar rapi di Excel
+            const workbook = XLSX.utils.table_to_book(table, {
+                sheet: "Laporan CS",
+                raw: true
+            });
+            XLSX.writeFile(workbook, "Laporan_History_WhatsApp.xlsx");
+        }
+
+        // Mulai eksekusi
+        loadHistory();
+    </script>
+</body>
+</html>

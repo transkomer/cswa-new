@@ -1,0 +1,801 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard CS</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="manifest" href="/manifest.json">
+    <link rel="icon" href="/cswa-192.png" type="image/png">
+    <meta name="theme-color" content="#115e59">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    
+    <style>
+        body { font-family: 'Inter', sans-serif; }
+        .chat-bg {
+            background-color: #efeae2;
+            background-image: url('https://waha.devlike.pro/bg-chat.png');
+            background-repeat: repeat;
+            opacity: 0.95;
+        }
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 10px; }
+        ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+    </style>
+</head>
+<body class="bg-gray-100 h-screen flex flex-col overflow-hidden">
+    
+    <!-- HEADER UTAMA -->
+    <header class="bg-teal-800 text-white px-4 md:px-6 py-3 md:py-4 flex justify-between items-center shadow-md z-20">
+        <h2 class="text-lg md:text-xl font-bold m-0 flex items-center gap-2 truncate">
+            <i class="fa-solid fa-headset"></i> <span class="hidden sm:inline">CS Command Center</span>
+        </h2>
+        <div id="header-menu" class="text-sm flex items-center gap-3 md:gap-4 flex-shrink-0">
+            <!-- Menu dirender oleh JS -->
+        </div>
+    </header>
+
+    <!-- AREA UTAMA -->
+    <main class="flex flex-1 overflow-hidden">
+        
+        <!-- SIDEBAR KIRI (Daftar Chat) -->
+        <aside class="w-[35%] md:w-1/3 min-w-[220px] max-w-sm bg-white border-r border-gray-200 flex flex-col z-10 shadow-sm">
+            <!-- Search Bar -->
+            <div class="p-2 md:p-3 border-b border-gray-200 bg-gray-50">
+                <div class="relative">
+                    <span class="absolute inset-y-0 left-0 flex items-center pl-3 text-gray-400">
+                        <i class="fa-solid fa-search"></i>
+                    </span>
+                    <input type="text" id="search-contact" placeholder="Cari..." 
+                        class="w-full py-2 pl-9 pr-3 bg-white border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-teal-500 transition-all">
+                </div>
+            </div>
+            
+            <!-- Dropdown Filter Sesi (Khusus Admin) -->
+            <div id="admin-session-filter" class="hidden px-2 md:px-3 pb-2 md:pb-3 border-b border-gray-200 bg-gray-50">
+                <select id="select-session" onchange="renderSidebar()" class="w-full py-1.5 px-2 bg-teal-50 border border-teal-200 rounded-lg text-xs font-bold text-teal-800 focus:outline-none focus:ring-2 focus:ring-teal-500 cursor-pointer shadow-sm">
+                    <option value="ALL">Semua Divisi / Sesi</option>
+                </select>
+            </div>
+            
+            <!-- List Obrolan -->
+            <div id="sidebar" class="flex-1 overflow-y-auto">
+                <div class="p-8 text-center text-gray-400 text-sm">
+                    <i class="fa-solid fa-spinner fa-spin text-2xl mb-2"></i><br>Memuat obrolan...
+                </div>
+            </div>
+        </aside>
+        
+        <!-- AREA CHAT KANAN -->
+        <section id="chat-area" class="flex-1 flex flex-col relative bg-gray-50 min-w-0">
+            
+            <!-- HEADER CHAT -->
+            <div id="chat-header" class="bg-white px-4 md:px-6 py-3 border-b border-gray-200 flex flex-wrap justify-between items-center shadow-sm z-10 min-h-[64px] gap-2">
+                <div class="flex items-center gap-3 min-w-0">
+                    <div class="w-8 h-8 md:w-10 md:h-10 rounded-full bg-teal-100 text-teal-700 flex items-center justify-center text-md md:text-lg font-bold flex-shrink-0">
+                        <i class="fa-regular fa-user"></i>
+                    </div>
+                 <div class="flex flex-col truncate">
+                        <!-- BUNGKUS DENGAN FLEX AGAR TOMBOL BERSEBELAHAN -->
+                        <div class="flex items-center gap-2">
+                            <span id="chat-title" class="font-bold text-gray-800 text-base md:text-lg truncate">Pilih obrolan</span>
+                            <!-- TOMBOL PENSIL (EDIT NAMA) -->
+                            <button id="btnEditName" onclick="editContactName()" class="hidden text-gray-400 hover:text-teal-600 transition-colors" title="Ubah Nama Pelanggan">
+                                <i class="fa-solid fa-pencil text-sm"></i>
+                            </button>
+                        </div>
+                        <span id="chat-session-badge" class="text-[10px] text-teal-600 font-semibold hidden"></span>
+                    </div>
+                </div>
+                
+                <!-- Kumpulan Tombol Aksi -->
+                <div class="flex gap-2 flex-shrink-0">
+                    <button id="btn-claim" onclick="ambilChat()" class="hidden bg-teal-600 hover:bg-teal-700 text-white px-3 py-1.5 md:px-4 md:py-2 rounded-lg font-semibold text-xs md:text-sm transition-colors shadow-sm items-center gap-2 whitespace-nowrap">
+                        <i class="fa-solid fa-hand-holding-hand"></i> <span class="hidden xl:inline">Ambil Chat</span>
+                    </button>
+                    
+                    <button id="btn-resolve" onclick="selesaikanChat()" class="hidden bg-blue-500 hover:bg-blue-600 text-white px-3 py-1.5 md:px-4 md:py-2 rounded-lg font-semibold text-xs md:text-sm transition-colors shadow-sm items-center gap-2 whitespace-nowrap">
+                        <i class="fa-solid fa-check-circle"></i> <span class="hidden xl:inline">Selesaikan</span>
+                    </button>
+                    
+                    <!-- Tombol Hapus & Blokir (Kini Terbuka Untuk Semua Agen) -->
+                    <div id="adminActionButtons" class="flex gap-2 ml-1 md:ml-2 border-l pl-2 border-gray-300">
+                        <button id="btnHapusChat" class="bg-yellow-500 hover:bg-yellow-600 text-white px-2 py-1.5 md:px-3 md:py-2 rounded-lg font-semibold text-xs md:text-sm transition-colors shadow-sm flex items-center gap-2" title="Hapus Riwayat">
+                            <i class="fa-solid fa-trash-can"></i> <span class="hidden lg:inline">Hapus</span>
+                        </button>
+                        <button id="btnBlokir" class="bg-red-500 hover:bg-red-600 text-white px-2 py-1.5 md:px-3 md:py-2 rounded-lg font-semibold text-xs md:text-sm transition-colors shadow-sm flex items-center gap-2" title="Blokir Spammer">
+                            <i class="fa-solid fa-ban"></i> <span class="hidden lg:inline">Blokir</span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- ========================================== -->
+            <!-- UI MINI-CRM (Tampil Saat Chat Dipilih) -->
+            <!-- ========================================== -->
+            <div id="crmPanel" class="hidden bg-yellow-50/90 border-b border-yellow-200 p-3 flex flex-col md:flex-row gap-2 items-start md:items-center shadow-inner transition-all">
+                <div class="flex items-center gap-2 w-full md:w-auto">
+                    <i class="fa-solid fa-tags text-yellow-600"></i>
+                    <select id="crmLabel" class="text-xs md:text-sm border border-yellow-300 rounded-lg p-1.5 font-bold bg-white text-slate-700 focus:ring-2 focus:ring-yellow-400 outline-none w-full md:w-auto cursor-pointer">
+                        <option value="none">⚪ Tanpa Label</option>
+                        <option value="hot_lead">🔥 Hot Lead</option>
+                        <option value="follow_up">⏳ Follow Up</option>
+                        <option value="klien">🟢 Klien Aktif</option>
+                        <option value="spam">🔴 Spam / Reject</option>
+                    </select>
+                </div>
+                
+                <div class="flex-1 flex w-full gap-2 relative">
+                    <div class="absolute left-2 top-2 text-yellow-600 opacity-70"><i class="fa-solid fa-note-sticky"></i></div>
+                    <input type="text" id="crmNote" placeholder="Ketik catatan internal agen di sini (Tidak terkirim ke pelanggan)..." class="w-full text-xs md:text-sm border border-yellow-300 rounded-lg py-1.5 pl-8 pr-2 bg-yellow-100/50 placeholder-yellow-700/50 font-medium focus:ring-2 focus:ring-yellow-400 outline-none transition-colors">
+                    
+                    <button onclick="saveCrm()" class="bg-yellow-500 hover:bg-yellow-600 text-white text-xs px-4 py-1.5 rounded-lg font-bold shadow-sm transition-transform transform hover:-translate-y-0.5 whitespace-nowrap">
+                        <i class="fa-solid fa-save"></i> Simpan
+                    </button>
+                </div>
+            </div>
+            <!-- AKHIR UI MINI-CRM -->
+
+            <!-- KOTAK PESAN -->
+            <div id="chat-box" class="chat-bg flex-1 p-4 md:p-6 overflow-y-auto flex flex-col gap-3 md:gap-4">
+                <div class="h-full flex items-center justify-center flex-col text-gray-500 opacity-70">
+                    <i class="fa-brands fa-whatsapp text-5xl md:text-6xl mb-4 text-gray-400"></i>
+                    <p class="text-xs md:text-sm font-medium text-center px-4">Platform Layanan Pelanggan Terpadu</p>
+                </div>
+            </div>
+            
+            <!-- AREA INPUT PESAN -->
+            <div id="input-area" class="bg-white p-3 md:p-4 border-t border-gray-200 flex gap-2 md:gap-3 items-center min-h-[60px] md:min-h-[70px]">
+                <div id="status-bar" class="flex-1 text-center text-xs md:text-sm font-medium text-gray-500 bg-gray-100 py-2 md:py-3 rounded-lg border border-gray-200">
+                    Klik obrolan di samping untuk mulai membalas.
+                </div>
+                
+                <input type="file" id="file-input" class="hidden">
+                <button id="btn-attach" onclick="document.getElementById('file-input').click()" class="hidden text-gray-500 hover:bg-gray-100 hover:text-teal-600 w-10 h-10 md:w-12 md:h-12 rounded-full flex items-center justify-center text-lg md:text-xl transition-colors flex-shrink-0" title="Lampirkan File">
+                    <i class="fa-solid fa-paperclip"></i>
+                </button>
+
+                <!-- TOMBOL QUICK REPLIES -->
+                <button onclick="openQRModal()" class="text-gray-500 hover:bg-gray-100 hover:text-yellow-500 w-10 h-10 md:w-12 md:h-12 rounded-full flex items-center justify-center text-lg md:text-xl transition-colors flex-shrink-0" title="Quick Replies (Template Balasan)">
+                    <i class="fa-solid fa-bolt"></i>
+                </button>
+                
+                <input type="text" id="pesan" placeholder="Ketik pesan..." autocomplete="off" class="hidden flex-1 bg-gray-100 border-none px-3 py-2 md:px-4 md:py-3 rounded-xl focus:outline-none focus:ring-2 focus:ring-teal-500 text-sm md:text-base text-gray-700 min-w-0">
+                
+                <button id="btn-kirim" onclick="kirimPesan()" class="hidden bg-teal-600 hover:bg-teal-700 text-white w-10 h-10 md:w-12 md:h-12 rounded-full flex items-center justify-center text-base md:text-lg shadow-md transition-transform transform hover:scale-105 flex-shrink-0">
+                    <i class="fa-solid fa-paper-plane ml-1"></i>
+                </button>
+            </div>
+        </section>
+    </main>
+
+    <!-- MODAL QUICK REPLIES -->
+    <div id="modalQR" class="hidden fixed inset-0 bg-black/50 z-[60] flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl w-full max-w-md overflow-hidden shadow-2xl flex flex-col max-h-[80vh]">
+            <div class="p-4 bg-teal-600 text-white flex justify-between items-center">
+                <h3 class="font-bold flex items-center gap-2"><i class="fa-solid fa-bolt text-yellow-300"></i> Template Balasan</h3>
+                <button onclick="closeQRModal()" class="hover:text-teal-200 transition-colors"><i class="fa-solid fa-xmark text-lg"></i></button>
+            </div>
+            <div id="qrList" class="p-4 overflow-y-auto flex-1 space-y-2 bg-slate-50">
+                <div class="text-center text-xs text-slate-500"><i class="fa-solid fa-spinner fa-spin"></i> Memuat...</div>
+            </div>
+            <div class="p-4 border-t border-slate-200 bg-white">
+                <div class="text-xs font-bold text-slate-700 mb-2">Buat Template Baru:</div>
+                <input type="text" id="qrShortcut" placeholder="Judul Singkat (Cth: No. Rekening)" class="w-full text-sm p-2.5 border border-slate-300 rounded-lg mb-2 focus:ring-2 focus:ring-teal-500 outline-none">
+                <textarea id="qrContent" rows="3" placeholder="Isi pesan panjang..." class="w-full text-sm p-2.5 border border-slate-300 rounded-lg mb-2 focus:ring-2 focus:ring-teal-500 outline-none"></textarea>
+                <button onclick="saveQR()" class="w-full bg-slate-800 text-white py-2.5 rounded-lg font-bold text-sm hover:bg-slate-900 transition-colors">
+                    <i class="fa-solid fa-floppy-disk mr-1"></i> Simpan Template
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script src="/socket.io/socket.io.js"></script>
+    <script>
+        let myName = "Loading...";
+        const socket = io();
+        let chats = {}; 
+        let assignments = {}; 
+        let contactNames = {}; 
+        let activeChatId = null;
+        let userRoleGlobal = 'user'; 
+        
+        // VARIABEL SESI DINAMIS
+        let SESSION_NAME = 'transkom'; 
+        let allowedSession = 'ALL';
+
+        document.getElementById('search-contact').addEventListener('input', function() {
+            renderSidebar();
+        });
+
+        function formatWaktu(dateString) {
+            if (!dateString) return '';
+            const d = new Date(dateString);
+            return d.toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: '2-digit' }) + ', ' + d.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit', hour12: false });
+        } 
+
+        async function init() {
+            try {
+                // Minta Izin Notifikasi Desktop untuk fitur PWA
+                if ("Notification" in window && Notification.permission === "default") {
+                    Notification.requestPermission();
+                }
+
+                const meRes = await fetch('/api/me');
+                const meData = await meRes.json();
+                myName = meData.username;
+                const role = meData.role;
+                userRoleGlobal = role; 
+                allowedSession = meData.allowed_session || 'ALL';
+                SESSION_NAME = allowedSession === 'ALL' ? 'myphone' : allowedSession;
+                
+                document.title = "Command Center | " + myName;
+                
+                // Tampilkan Filter Sesi Jika Admin / ALL
+                if (allowedSession === 'ALL') {
+                    document.getElementById('admin-session-filter').classList.remove('hidden');
+                    document.getElementById('admin-session-filter').classList.add('block');
+                }
+
+                // Render Menu Kanan Atas
+                let menuHtml = '';
+                
+                // CEK JIKA AI MODE TIDAK 'none', TAMPILKAN TOMBOL SAKLAR AI
+                if (meData.ai_mode && meData.ai_mode !== 'none') {
+                    menuHtml += `
+                    <button id="btn-ai-toggle" onclick="toggleAI()" class="bg-gray-600 hover:bg-gray-500 text-white px-3 py-1.5 rounded-full font-semibold transition-colors flex items-center gap-1.5 md:gap-2 text-[10px] md:text-xs shadow-inner whitespace-nowrap">
+                        <i class="fa-solid fa-robot"></i> <span class="hidden sm:inline">AI: OFF</span>
+                    </button>
+                    <div class="hidden md:block h-6 w-px bg-teal-600 mx-1 md:mx-2"></div>`;
+                }
+
+                menuHtml += `
+                    <span class="hidden md:flex flex-col leading-tight"><b class="truncate max-w-[80px] md:max-w-[120px] text-xs">${myName}</b><span class="text-[9px] text-teal-200">Sesi: ${allowedSession}</span></span>
+                    
+                    <a href="/blast" class="text-teal-200 hover:text-white transition-colors ml-2 md:ml-3" title="Kirim Massal (Blast)"><i class="fa-solid fa-bullhorn text-sm md:text-base"></i></a>
+                    
+                    <a href="/history" class="text-teal-200 hover:text-white transition-colors ml-1 md:ml-3" title="Laporan"><i class="fa-solid fa-chart-line text-sm md:text-base"></i></a>
+                    
+                    <a href="/analytics" class="text-teal-200 hover:text-white transition-colors ml-2 md:ml-3" title="Analytics & Performa"><i class="fa-solid fa-chart-pie text-sm md:text-base"></i></a>
+                    
+                    <a href="/contacts" class="text-teal-200 hover:text-white transition-colors ml-2 md:ml-3" title="Database Kontak"><i class="fa-solid fa-address-book text-sm md:text-base"></i></a>
+                `;
+
+                if (role === 'administrator') {
+                    menuHtml += `<a href="/users" class="text-teal-200 hover:text-white transition-colors ml-2 md:ml-3" title="Manajemen User"><i class="fa-solid fa-users-gear text-sm md:text-base"></i></a>`;
+                }
+                
+                menuHtml += `<a href="/api/logout" class="text-red-400 hover:text-red-300 transition-colors ml-3 md:ml-4" title="Keluar"><i class="fa-solid fa-arrow-right-from-bracket text-sm md:text-base"></i></a>`;
+                                                
+                document.getElementById('header-menu').innerHTML = menuHtml;
+
+                const dataRes = await fetch('/api/init_data');
+                const data = await dataRes.json();
+                chats = data.chats || {}; 
+                assignments = data.assignments || {}; 
+                contactNames = data.names || {};
+                
+                populateSessionDropdown();
+                renderSidebar();
+            } catch (err) {
+                window.location.href = '/login.html';
+            }
+        }
+
+        init();
+        
+        function populateSessionDropdown() {
+            if (allowedSession !== 'ALL') return;
+            const sessionSet = new Set();
+            Object.values(chats).forEach(msgArray => {
+                if (msgArray.length > 0 && msgArray[0].session) {
+                    sessionSet.add(msgArray[0].session);
+                }
+            });
+            
+            const selectEl = document.getElementById('select-session');
+            const currentVal = selectEl.value;
+            selectEl.innerHTML = '<option value="ALL">Semua Divisi / Sesi</option>';
+            
+            sessionSet.forEach(s => {
+                const opt = document.createElement('option');
+                opt.value = s;
+                opt.innerText = `Divisi: ${s}`;
+                if (s === currentVal) opt.selected = true;
+                selectEl.appendChild(opt);
+            });
+        }
+
+        socket.on('ai_status_changed', (isEnabled) => {
+            const btn = document.getElementById('btn-ai-toggle');
+            if(btn) {
+                if (isEnabled) {
+                    btn.innerHTML = '<i class="fa-solid fa-robot"></i> <span class="hidden sm:inline">AI: ON</span>';
+                    btn.className = "bg-green-500 hover:bg-green-400 text-white px-3 py-1.5 rounded-full font-semibold transition-colors flex items-center gap-1.5 md:gap-2 text-[10px] md:text-xs shadow-md whitespace-nowrap"; 
+                } else {
+                    btn.innerHTML = '<i class="fa-solid fa-robot text-gray-300"></i> <span class="hidden sm:inline">AI: OFF</span>';
+                    btn.className = "bg-gray-600 hover:bg-gray-500 text-white px-3 py-1.5 rounded-full font-semibold transition-colors flex items-center gap-1.5 md:gap-2 text-[10px] md:text-xs shadow-inner whitespace-nowrap"; 
+                }
+            }
+        });
+
+        async function toggleAI() {
+            try { await fetch('/api/ai-toggle', { method: 'POST' }); } catch (err) {}
+        }
+
+        socket.on('pesan_masuk', (data) => {
+            if (allowedSession !== 'ALL' && data.session !== allowedSession) return;
+            
+            if (!chats[data.chatId]) chats[data.chatId] = [];
+            chats[data.chatId].push(data.message);
+            if (data.name) contactNames[data.chatId] = data.name; 
+            
+            if (allowedSession === 'ALL') populateSessionDropdown();
+            
+            // 1. Mainkan Suara Bunyi 'Beep'
+            try { new Audio('https://indodev.id/download/wa.ogg').play().catch(()=>{}); } catch(e) {}
+            
+            // 2. Tampilkan Push Notification Windows/Mac
+            // Syarat: Diizinkan OS, DAN (aplikasi sedang di-minimize ATAU chat yang masuk bukan chat yang sedang dibuka)
+            if ("Notification" in window && Notification.permission === "granted") {
+                if (document.hidden || activeChatId !== data.chatId) {
+                    const cleanName = data.name || data.chatId.replace(/@c\.us|@lid/g, '');
+                    // Bersihkan tag HTML (seperti <br> atau <img>) agar teks notifikasi rapi
+                    const cleanText = data.message.text.replace(/(<([^>]+)>)/gi, ""); 
+                    
+                    const notification = new Notification(`Pesan Baru: ${cleanName}`, {
+                        body: cleanText.length > 40 ? cleanText.substring(0, 40) + '...' : cleanText,
+                        icon: '/cswa-192.png' // Memanggil Logo Hijau Anda!
+                    });
+                    
+                    // 3. Jika pop-up notifikasi diklik, langsung buka chat pelanggan tersebut!
+                    notification.onclick = function() {
+                        window.focus();
+                        openChat(data.chatId, data.session);
+                    };
+                }
+            }
+
+            renderSidebar();
+            if (activeChatId === data.chatId) renderChat();
+        });
+
+        socket.on('pesan_keluar', (data) => {
+            if (allowedSession !== 'ALL' && data.session !== allowedSession) return;
+            if (!chats[data.chatId]) chats[data.chatId] = [];
+            chats[data.chatId].push(data.message);
+            if (activeChatId === data.chatId) renderChat();
+        });
+
+        socket.on('chat_claimed', (data) => {
+            assignments[data.chatId] = data.agentName;
+            renderSidebar();
+            if (activeChatId === data.chatId) checkAssignmentStatus();
+        });
+        
+        socket.on('chat_resolved', (data) => {
+            delete assignments[data.chatId];
+            renderSidebar();
+            if (activeChatId === data.chatId) checkAssignmentStatus();
+        });
+
+        function renderSidebar() {
+            const sidebar = document.getElementById('sidebar');
+            const searchTerm = document.getElementById('search-contact').value.toLowerCase();
+            const selectedSession = document.getElementById('select-session') ? document.getElementById('select-session').value : 'ALL';
+            
+            sidebar.innerHTML = '';
+            const chatIds = Object.keys(chats).reverse();
+            
+            chatIds.forEach(chatId => {
+                const chatHistory = chats[chatId];
+                if (!chatHistory || chatHistory.length === 0) return;
+                
+                const chatSession = chatHistory[0].session || 'myphone';
+                
+                // FILTERING LOGIC
+                let isMatch = true;
+                let displayName = contactNames[chatId] || chatId.replace(/@c\.us|@lid/g, '');
+                displayName = displayName.replace(/\s*\(\d{14,}\)/g, '').trim();
+                if (!displayName.toLowerCase().includes(searchTerm)) isMatch = false;
+                if (allowedSession === 'ALL' && selectedSession !== 'ALL' && chatSession !== selectedSession) isMatch = false;
+                
+                if (!isMatch) return; // Skip rendering if filtered out
+                
+                const owner = assignments[chatId];
+                const badgeHtml = owner 
+                    ? `<span class="text-[9px] md:text-[10px] px-1.5 md:px-2 py-0.5 rounded-md bg-gray-200 text-gray-700 font-bold border border-gray-300 shadow-sm whitespace-nowrap truncate max-w-full"><i class="fa-solid fa-lock text-[8px] mr-1"></i>${owner}</span>` 
+                    : `<span class="text-[9px] md:text-[10px] px-1.5 md:px-2 py-0.5 rounded-md bg-green-100 text-green-700 font-bold border border-green-300 shadow-sm whitespace-nowrap"><i class="fa-solid fa-envelope-open-text text-[8px] mr-1"></i>Menunggu</span>`;
+                
+                const sessionBadge = allowedSession === 'ALL' ? `<span class="ml-2 text-[9px] text-teal-600 bg-teal-50 px-1 rounded border border-teal-100">#${chatSession}</span>` : '';
+                
+                const isActive = activeChatId === chatId;
+                const activeClasses = isActive ? 'bg-teal-50 border-l-4 border-teal-500' : 'hover:bg-gray-50 border-l-4 border-transparent';
+                
+                const div = document.createElement('div');
+                div.className = `contact-item flex-col p-3 md:p-4 border-b border-gray-100 cursor-pointer transition-all ${activeClasses}`;
+                div.innerHTML = `
+                    <div class="flex justify-between items-start mb-1">
+                        <span class="font-semibold text-gray-800 text-xs md:text-sm truncate pr-2 w-full">${displayName}${sessionBadge}</span>
+                    </div>
+                    <div class="flex">${badgeHtml}</div>
+                `;
+                div.onclick = () => openChat(chatId, chatSession);
+                sidebar.appendChild(div);
+            });
+        }
+
+        function openChat(chatId, session) {
+            activeChatId = chatId;
+            // Set session target untuk kirim pesan
+            SESSION_NAME = session || allowedSession; 
+            if (SESSION_NAME === 'ALL') SESSION_NAME = 'myphone'; // fallback
+            
+            renderSidebar();
+            renderChat();
+            checkAssignmentStatus();
+    
+            // PANGGIL FUNGSI CRM DI SINI
+            loadCrm(chatId);
+        }
+
+        function renderChat() {
+            const box = document.getElementById('chat-box');
+            box.innerHTML = '';
+            const messages = chats[activeChatId] || [];
+            
+            messages.forEach(msg => {
+                const div = document.createElement('div');
+                const alignClass = msg.fromMe ? 'self-end bg-[#d9fdd3] rounded-tr-none' : 'self-start bg-white rounded-tl-none border border-gray-100';
+                div.className = `max-w-[85%] md:max-w-[80%] px-3 py-2 md:px-4 md:py-2 rounded-xl shadow-sm text-sm md:text-[15px] leading-relaxed text-gray-800 flex flex-col ${alignClass}`;
+                
+                const timeStr = formatWaktu(msg.time);
+                const checkIcon = msg.fromMe ? `<i class="fa-solid fa-check-double text-blue-500 ml-1"></i>` : '';
+                
+                div.innerHTML = `
+                    <div class="mb-1 break-words">${msg.text}</div>
+                    <div class="text-[9px] md:text-[10px] ${msg.fromMe ? 'text-green-700' : 'text-gray-400'} text-right mt-1 flex justify-end items-center gap-1">
+                        ${timeStr} ${checkIcon}
+                    </div>
+                `;
+                box.appendChild(div);
+            });
+            box.scrollTop = box.scrollHeight;
+        }
+
+        function checkAssignmentStatus() {
+            const owner = assignments[activeChatId];
+            const btnClaim = document.getElementById('btn-claim');
+            const btnResolve = document.getElementById('btn-resolve'); 
+            const inputPesan = document.getElementById('pesan');
+            const btnKirim = document.getElementById('btn-kirim');
+            const btnAttach = document.getElementById('btn-attach');
+            const statusBar = document.getElementById('status-bar');
+            
+            let rawTitle = contactNames[activeChatId] || activeChatId.replace(/@c\.us|@lid/g, '');
+            document.getElementById('chat-title').innerText = rawTitle.replace(/\s*\(\d{14,}\)/g, '').trim();
+
+            // Tampilkan tombol edit nama
+            document.getElementById('btnEditName').classList.remove('hidden');
+            if (allowedSession === 'ALL') {
+                const badge = document.getElementById('chat-session-badge');
+                badge.innerText = `Sesi Aktif: ${SESSION_NAME}`;
+                badge.classList.remove('hidden');
+            }
+
+            [btnClaim, btnResolve, inputPesan, btnKirim, btnAttach, statusBar].forEach(el => el.classList.add('hidden'));
+            [btnClaim, btnResolve, btnKirim, btnAttach].forEach(el => el.classList.remove('flex'));
+
+            if (!owner) {
+                btnClaim.classList.remove('hidden');
+                btnClaim.classList.add('flex');
+                statusBar.innerHTML = '<i class="fa-solid fa-hand-pointer mr-1 md:mr-2"></i><span class="hidden sm:inline">Ambil chat ini untuk membalas.</span><span class="sm:hidden">Ambil Chat</span>'; 
+                statusBar.classList.remove('hidden');
+            } else if (owner === myName) {
+                inputPesan.classList.remove('hidden');
+                btnKirim.classList.remove('hidden'); btnKirim.classList.add('flex');
+                btnAttach.classList.remove('hidden'); btnAttach.classList.add('flex');
+                btnResolve.classList.remove('hidden'); btnResolve.classList.add('flex');
+                inputPesan.focus();
+            } else {
+                statusBar.innerHTML = `<i class="fa-solid fa-user-lock text-red-500 mr-1 md:mr-2"></i>Agen: <b>${owner}</b>`; 
+                statusBar.classList.remove('hidden');
+            }
+        }
+
+        function ambilChat() { socket.emit('claim_chat', { chatId: activeChatId, agentName: myName, session: SESSION_NAME }); }
+
+        document.getElementById('file-input').addEventListener('change', function() {
+            const btn = document.getElementById('btn-attach');
+            if(this.files.length > 0) {
+                btn.classList.add('text-green-600', 'bg-green-100');
+                btn.classList.remove('text-gray-500');
+                btn.innerHTML = `<i class="fa-solid fa-file-circle-check"></i>`;
+                document.getElementById('pesan').placeholder = `Lampiran siap...`;
+            } else {
+                btn.classList.remove('text-green-600', 'bg-green-100');
+                btn.classList.add('text-gray-500');
+                btn.innerHTML = `<i class="fa-solid fa-paperclip"></i>`;
+                document.getElementById('pesan').placeholder = "Ketik pesan...";
+            }
+        });
+
+        async function kirimPesan() {
+            const text = document.getElementById('pesan').value;
+            const fileInput = document.getElementById('file-input');
+            const file = fileInput.files[0];
+            
+            if (!text && !file) return; 
+            if (!activeChatId) return;
+
+            document.getElementById('pesan').value = ''; 
+            fileInput.value = ''; 
+            const btn = document.getElementById('btn-attach');
+            btn.classList.remove('text-green-600', 'bg-green-100');
+            btn.classList.add('text-gray-500');
+            btn.innerHTML = `<i class="fa-solid fa-paperclip"></i>`;
+            document.getElementById('pesan').placeholder = "Ketik pesan...";
+
+            const formData = new FormData();
+            formData.append('chatId', activeChatId);
+            formData.append('session', SESSION_NAME);
+            if (text) formData.append('text', text);
+            if (file) formData.append('file', file);
+
+            try { await fetch('/send', { method: 'POST', body: formData }); } 
+            catch (err) { alert("Pesan gagal terkirim!"); }
+        }
+        
+        document.getElementById('pesan').addEventListener('keypress', function (e) { 
+            if (e.key === 'Enter') kirimPesan(); 
+        });
+
+        document.getElementById('btnHapusChat').addEventListener('click', async () => {
+            if (!activeChatId) return;
+            if (!confirm('Yakin ingin menghapus seluruh riwayat chat ini?')) return;
+            try {
+                const res = await fetch(`/api/chats/${activeChatId}`, { method: 'DELETE' });
+                const data = await res.json();
+                if (data.success) window.location.reload(); 
+            } catch (err) {}
+        });
+
+        document.getElementById('btnBlokir').addEventListener('click', async () => {
+            if (!activeChatId) return;
+            if (!confirm('PERINGATAN: Yakin memblokir nomor ini permanen?')) return;
+            try {
+                const res = await fetch('/api/block', {
+                    method: 'POST', headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ chat_id: activeChatId })
+                });
+                const data = await res.json();
+                if (data.success) window.location.reload(); 
+            } catch (err) {}
+        });
+
+        async function selesaikanChat() {
+            if (!activeChatId) return;
+            if (!confirm('Selesaikan sesi ini?')) return;
+            try {
+                await fetch('/api/resolve', {
+                    method: 'POST', headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ chat_id: activeChatId })
+                });
+            } catch (err) {}
+        }
+
+        async function updateSessionDropdown() {
+            try {
+                const resMe = await fetch('/api/me');
+                const meData = await resMe.json();
+                
+                const dropdown = document.getElementById('select-session');
+                if (!dropdown) return;
+                
+                if (meData.role === 'administrator' || meData.allowed_session === 'ALL') {
+                    const resSessions = await fetch('/api/sessions');
+                    const sessions = await resSessions.json();
+                    
+                    const currentValue = dropdown.value;
+                    
+                    dropdown.innerHTML = '<option value="ALL">Semua Divisi / Sesi</option>';
+                    sessions.forEach(s => {
+                        dropdown.innerHTML += `<option value="${s.session_name}">Divisi: ${s.session_name}</option>`;
+                    });
+                    
+                    if (currentValue && currentValue !== '') {
+                        dropdown.value = currentValue;
+                    }
+                }
+            } catch (e) {
+                console.error("Gagal menarik data sesi untuk dropdown:", e);
+            }
+        }
+
+        window.addEventListener('load', () => {
+            setTimeout(updateSessionDropdown, 1000);
+        });
+
+        // ==========================================
+        // LOGIKA SISTEM MINI-CRM
+        // ==========================================
+        async function loadCrm(chatId) {
+            const panel = document.getElementById('crmPanel');
+            const labelSelect = document.getElementById('crmLabel');
+            const noteInput = document.getElementById('crmNote');
+            
+            labelSelect.value = 'none';
+            noteInput.value = '';
+            panel.classList.remove('hidden');
+
+            try {
+                const res = await fetch(`/api/crm/${chatId}`);
+                const result = await res.json();
+                if (result.success && result.data) {
+                    labelSelect.value = result.data.label;
+                    noteInput.value = result.data.note;
+                }
+            } catch (e) {
+                console.error("Gagal memuat data CRM:", e);
+            }
+        }
+
+        async function saveCrm() {
+            if (!activeChatId) return alert('Pilih chat terlebih dahulu!');
+            
+            const label = document.getElementById('crmLabel').value;
+            const note = document.getElementById('crmNote').value;
+            const btn = event.currentTarget;
+            
+            const originalText = btn.innerHTML;
+            btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i>';
+            btn.disabled = true;
+
+            try {
+                const res = await fetch('/api/crm', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ chat_id: activeChatId, label: label, note: note })
+                });
+                
+                if (res.ok) {
+                    btn.innerHTML = '<i class="fa-solid fa-check"></i> OK';
+                    btn.classList.replace('bg-yellow-500', 'bg-green-500');
+                    setTimeout(() => {
+                        btn.innerHTML = originalText;
+                        btn.classList.replace('bg-green-500', 'bg-yellow-500');
+                        btn.disabled = false;
+                    }, 2000);
+                }
+            } catch (e) {
+                alert("Gagal menyimpan CRM!");
+                btn.innerHTML = originalText;
+                btn.disabled = false;
+            }
+        }
+
+        socket.on('crm_updated', (data) => {
+            if (activeChatId === data.chatId) {
+                document.getElementById('crmLabel').value = data.label;
+                document.getElementById('crmNote').value = data.note;
+            }
+        });
+
+        // ==========================================
+        // LOGIKA EDIT NAMA KONTAK
+        // ==========================================
+        async function editContactName() {
+            if (!activeChatId) return;
+            
+            const currentName = contactNames[activeChatId] || activeChatId.replace(/@c\.us|@lid/g, '');
+            const newName = prompt("Simpan / Ubah nama pelanggan ini:", currentName);
+            
+            if (newName !== null && newName.trim() !== "" && newName !== currentName) {
+                try {
+                    const res = await fetch('/api/contacts/update', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ chat_id: activeChatId, name: newName.trim() })
+                    });
+                    
+                    if (!res.ok) alert("Gagal menyimpan nama kontak!");
+                } catch (e) {
+                    alert("Terjadi kesalahan jaringan.");
+                }
+            }
+        }
+
+        socket.on('contact_updated', (data) => {
+            contactNames[data.chatId] = data.name;
+            if (activeChatId === data.chatId) {
+                document.getElementById('chat-title').innerText = data.name;
+            }
+            renderSidebar();
+        });
+
+        // ==========================================
+        // LOGIKA QUICK REPLIES
+        // ==========================================
+        function openQRModal() {
+            document.getElementById('modalQR').classList.remove('hidden');
+            loadQR();
+        }
+        
+        function closeQRModal() {
+            document.getElementById('modalQR').classList.add('hidden');
+        }
+        
+        async function loadQR() {
+            const list = document.getElementById('qrList');
+            try {
+                const res = await fetch('/api/quick-replies');
+                const result = await res.json();
+                list.innerHTML = '';
+                if(result.success && result.data.length > 0) {
+                    result.data.forEach(qr => {
+                        const safeContent = qr.content.replace(/\\/g, '\\\\').replace(/'/g, "\\'").replace(/\n/g, '\\n').replace(/\r/g, '');
+                        
+                        list.innerHTML += `
+                        <div class="bg-white p-3 rounded-lg shadow-sm border border-slate-200 hover:border-teal-500 cursor-pointer group transition-colors">
+                            <div class="flex justify-between items-center mb-1">
+                                <span class="font-bold text-teal-700 text-sm" onclick="useQR('${safeContent}')">${qr.shortcut}</span>
+                                <button onclick="deleteQR(${qr.id})" class="text-red-400 hover:text-red-600 opacity-0 group-hover:opacity-100 transition-opacity" title="Hapus"><i class="fa-solid fa-trash text-xs"></i></button>
+                            </div>
+                            <div class="text-xs text-slate-500 line-clamp-2" onclick="useQR('${safeContent}')">${qr.content}</div>
+                        </div>`;
+                    });
+                } else {
+                    list.innerHTML = '<div class="text-center text-xs text-slate-400 mt-4">Belum ada template. Silakan buat di bawah.</div>';
+                }
+            } catch (e) {
+                list.innerHTML = '<div class="text-center text-xs text-red-400">Gagal memuat template.</div>';
+            }
+        }
+        
+        async function saveQR() {
+            const shortcut = document.getElementById('qrShortcut').value.trim();
+            const content = document.getElementById('qrContent').value.trim();
+            if(!shortcut || !content) return alert('Judul dan isi pesan wajib diisi!');
+            
+            try {
+                await fetch('/api/quick-replies', {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({shortcut, content})
+                });
+                document.getElementById('qrShortcut').value = '';
+                document.getElementById('qrContent').value = '';
+                loadQR();
+            } catch (e) { alert("Gagal menyimpan!"); }
+        }
+        
+        async function deleteQR(id) {
+            if(!confirm('Hapus template ini permanen?')) return;
+            try {
+                await fetch('/api/quick-replies/'+id, {method: 'DELETE'});
+                loadQR();
+            } catch (e) { alert("Gagal menghapus!"); }
+        }
+        
+        function useQR(text) {
+            const input = document.getElementById('pesan');
+            input.value += (input.value ? '\n' : '') + text; 
+            closeQRModal();
+            input.focus();
+        }
+    </script>
+<!-- PWA Service Worker Registration -->
+    <script>
+        if ('serviceWorker' in navigator) {
+            window.addEventListener('load', () => {
+                navigator.serviceWorker.register('/sw.js')
+                    .then(reg => console.log('PWA Service Worker terdaftar!'))
+                    .catch(err => console.error('PWA gagal didaftarkan:', err));
+            });
+        }
+    </script>
+
+</body>
+</html>

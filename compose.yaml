@@ -1,0 +1,89 @@
+services:
+  # 1. SERVER DATABASE (MariaDB)
+  db:
+    image: mariadb:10.11
+    container_name: cs-db
+    restart: always
+    environment:
+      MYSQL_ROOT_PASSWORD: Azzahra*1312! # Ganti dengan password root yang Anda mau
+      MYSQL_DATABASE: cs-wa
+      MYSQL_USER: dbadmin
+      MYSQL_PASSWORD: Azzahra*7780!
+    volumes:
+      - db_data:/var/lib/mysql
+    command: --bind-address=0.0.0.0
+    networks:
+      - cs_network
+  phpmyadmin:
+    image: phpmyadmin:latest
+    container_name: cs-phpmyadmin
+    restart: always
+    ports:
+      - 8087:80
+    networks:
+      - cs_network
+    environment:
+      - PMA_HOST=db # Pastikan ini sesuai dengan nama service database Anda di file ini (biasanya 'db' atau 'cs-db')
+    depends_on:
+      - db
+  # 2. SERVER WHATSAPP API (WAHA)
+  waha:
+    image: devlikeapro/waha
+    container_name: cs-waha
+    restart: always
+    environment:
+      - WAHA_DASHBOARD_USERNAME=admin # Ganti dengan username pilihanmu
+      - WAHA_DASHBOARD_PASSWORD=Azzahra*1213! # Ganti dengan password pilihanmu
+      - WHATSAPP_SWAGGER_USERNAME=admin # Samakan dengan username dashboard
+      - WHATSAPP_SWAGGER_PASSWORD=Azzahra*1213! # Samakan dengan password dashboard
+      # --- Konfigurasi API Key ---
+      - WAHA_API_KEY=indodev98765cyberkr3as1_89008 # Ganti dengan API Key yang kamu mau
+      # --- Pengaturan Opsional (Sangat Disarankan) ---
+      # - WHATSAPP_DEFAULT_ENGINE=NOWEB
+      - WHATSAPP_RESTART_ALL_SESSIONS=True # Mengembalikan sesi otomatis saat container restart
+    volumes:
+      - waha_sessions:/app/.waha
+    ports:
+      - 3000:3000 # Terekspos ke luar (Opsional, jika Anda ingin mengecek dasbor WAHA)
+    networks:
+      - cs_network
+  # 3. SERVER APLIKASI (Node.js CS Command Center)
+  cs_app:
+    image: node:20-alpine
+    container_name: cs-nodejs
+    restart: unless-stopped
+    depends_on:
+      - db
+      - waha
+    ports:
+      - 4000:4000
+    volumes:
+      # Sinkronisasi folder uploads agar file/gambar tidak hilang saat Docker di-restart
+      - ./app:/usr/src/app
+    working_dir: /usr/src/app
+    # Menginstal package otomatis setiap container jalan
+    command: sh -c "npm install express socket.io node-fetch mysql2 express-session
+      multer && node server.js"
+    environment:
+      # Variabel Dinamis - Ini akan menggantikan IP Hardcode di server.js
+      - PORT=4000
+      - WAHA_URL=http://cs-waha:3000
+      - WAHA_API_KEY=indodev98765cyberkr3as1_89008
+      - WEBHOOK_URL=http://cs-nodejs:4000/webhook
+      - DB_HOST=db
+      - DB_USER=dbadmin
+      - DB_PASS=Azzahra*7780!
+      - DB_NAME=cs-wa
+    networks:
+      - cs_network
+# Definisi Jaringan Internal & Penyimpanan Permanen
+networks:
+  cs_network:
+    driver: bridge
+    ipam:
+      driver: default
+      config:
+        - subnet: 172.76.0.0/16
+volumes:
+  db_data: null
+  waha_sessions: null
